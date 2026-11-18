@@ -2,7 +2,7 @@
 # CMakeLists.txt
 # Programmer: Michael Soto
 # Date: November 18, 2026
-# Version: 2.2.0
+# Version: 2.3.0
 # Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 #
 # Intent:
@@ -19,7 +19,7 @@
 cmake_minimum_required(VERSION 3.22)
 
 project(abcu_course_planner
-    VERSION 2.2.0
+    VERSION 2.3.0
     DESCRIPTION "ABCU course planner: prerequisite graph, semester plans and a data structure benchmark"
     LANGUAGES CXX)
 
@@ -30,6 +30,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(PLANNER_BUILD_TESTS "Build the doctest unit tests" ON)
 option(PLANNER_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" ON)
+option(PLANNER_BUILD_BENCHMARKS "Build the benchmark and measurement programs" ON)
 option(PLANNER_SANITIZE "Build with AddressSanitizer (and UBSan on GCC and Clang)" OFF)
 
 # ---- Compiler settings shared by every target ------------------------------
@@ -66,6 +67,7 @@ add_library(planner_core STATIC
     src/csv.cpp
     src/graph.cpp
     src/menu.cpp
+    src/semester_plan.cpp
     src/text.cpp)
 target_include_directories(planner_core PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_compile_definitions(planner_core PUBLIC PLANNER_VERSION="${PROJECT_VERSION}")
@@ -78,6 +80,12 @@ target_link_libraries(abcu_planner PRIVATE planner_core)
 configure_file(${PROJECT_SOURCE_DIR}/data/abcu_catalog.csv
     ${PROJECT_BINARY_DIR}/abcu_catalog.csv COPYONLY)
 
+# ---- Measurement programs (run on the Release preset) ---------------------------
+if(PLANNER_BUILD_BENCHMARKS)
+    add_executable(plan_quality bench/plan_quality.cpp)
+    target_link_libraries(plan_quality PRIVATE planner_core)
+endif()
+
 # ---- Unit tests -------------------------------------------------------------
 if(PLANNER_BUILD_TESTS)
     enable_testing()
@@ -89,6 +97,7 @@ if(PLANNER_BUILD_TESTS)
         tests/test_graph.cpp
         tests/test_headers.cpp
         tests/test_menu.cpp
+        tests/test_semester_plan.cpp
         tests/test_text.cpp)
     # doctest is third-party code, so its own warnings are not ours to fail on.
     target_include_directories(planner_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)

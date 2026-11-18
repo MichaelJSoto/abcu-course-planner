@@ -2,7 +2,7 @@
 // graph.hpp
 // Programmer: Michael Soto
 // Date: November 18, 2026
-// Version: 2.2.0
+// Version: 2.3.0
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 //
 // Intent:
@@ -78,6 +78,12 @@ public:
     /// the whole table costs O(V + E). Requires a graph with no loop (throws
     /// std::logic_error on one rather than searching forever).
     std::vector<std::size_t> chainDepths() const;
+
+    /// For every course, the number of courses in the longest chain that starts at it and
+    /// runs through the courses waiting on it, counting the course itself. This is how many
+    /// terms remain from the moment the course is taken, so the semester planner schedules
+    /// the highest first. Same memoized search as chainDepths(), following unlock edges.
+    std::vector<std::size_t> chainHeights() const;
 
     /// Every course a student must finish before 'course', directly or through other
     /// courses, in O(V + E). Each course is expanded once, however many paths lead to it, so

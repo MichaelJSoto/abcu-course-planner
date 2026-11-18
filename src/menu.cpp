@@ -2,7 +2,7 @@
 // menu.cpp
 // Programmer: Michael Soto
 // Date: November 18, 2026
-// Version: 2.2.0
+// Version: 2.3.0
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 // Origin: displayMenu, printCourseList, printCourse and main in ProjectTwo.cpp (CS 300).
 //
@@ -25,6 +25,7 @@
 #include <utility>
 #include <vector>
 
+#include "planner/semester_plan.hpp"
 #include "planner/text.hpp"
 
 namespace planner {
@@ -46,9 +47,8 @@ void printIssue(std::ostream& out, const char* label, const LoadIssue& issue) {
 
 // Every menu option, in the order the menu lists them.
 constexpr MenuChoice kChoices[] = {
-    MenuChoice::LoadCatalog, MenuChoice::PrintCourseList,
-    MenuChoice::PrintCourse, MenuChoice::PrintAllPrerequisites,
-    MenuChoice::Exit,
+    MenuChoice::LoadCatalog,           MenuChoice::PrintCourseList,   MenuChoice::PrintCourse,
+    MenuChoice::PrintAllPrerequisites, MenuChoice::BuildSemesterPlan, MenuChoice::Exit,
 };
 
 // Maps the advisor's text ("1", "2", ...) to a menu option; nullopt for anything else.
@@ -60,6 +60,10 @@ std::optional<MenuChoice> parseChoice(const std::string& text) {
     }
     return std::nullopt;
 }
+
+// The per-term limit offered for a semester plan, and the default when Enter is pressed.
+constexpr std::size_t kMaxCoursesPerTerm = 6;
+constexpr std::size_t kDefaultCoursesPerTerm = 3;
 
 // Prints up to kMaxShownIssues issues and a count of any that were not shown.
 void printIssues(std::ostream& out, const char* label, const std::vector<LoadIssue>& issues) {
@@ -93,6 +97,7 @@ void Menu::displayMenu() const {
          << "   2. Print Course List.\n"
          << "   3. Print Course.\n"
          << "   4. Print All Prerequisites.\n"
+         << "   5. Build Semester Plan.\n"
          << "   9. Exit\n"
          << "\n"
          << "What would you like to do? ";
@@ -125,6 +130,9 @@ void Menu::run() {
                 break;
             case MenuChoice::PrintAllPrerequisites:
                 printAllPrerequisites();
+                break;
+            case MenuChoice::BuildSemesterPlan:
+                buildSemesterPlan();
                 break;
             case MenuChoice::Exit:
                 out_ << "Thank you for using the course planner!\n";
@@ -161,7 +169,7 @@ void Menu::loadCatalog() {
          << " read.\n";
 }
 
-// Options 2 to 4 need a catalog; say so instead of printing nothing.
+// Options 2 to 5 need a catalog; say so instead of printing nothing.
 bool Menu::requireCatalog() const {
     if (catalog_) {
         return true;
@@ -176,7 +184,9 @@ void Menu::printCourseList() const {
     if (!requireCatalog()) {
         return;
     }
-    out_ << "Here is a sample schedule:\n\n";
+    // CS 300 printed "Here is a sample schedule" above an alphabetical list (finding A2);
+    // option 5 now builds a real schedule, so this heading says what the list is.
+    out_ << "Here is the course list, in alphanumeric order:\n\n";
     catalog_->courses().forEachInOrder(
         [this](const Course& course) { out_ << course.number << ", " << course.title << "\n"; });
 }
@@ -256,6 +266,89 @@ void Menu::printAllPrerequisites() {
         out_ << (i == 0 ? "" : " -> ") << graph.numberOf(chain[i]);
     }
     out_ << "\n";
+}
+
+// Option 5: a term-by-term plan. Asks for the per-term limit and any completed courses,
+// checks both before planning, then prints each term and how the plan compares with the
+// lower bound, so the advisor knows whether a shorter plan could exist.
+void Menu::buildSemesterPlan() {
+    if (!requireCatalog()) {
+        return;
+    }
+    const PrerequisiteGraph& graph = catalog_->graph();
+
+    out_ << "Most courses per term (1 to " << kMaxCoursesPerTerm << ", press Enter for "
+         << kDefaultCoursesPerTerm << "): ";
+    std::string input;
+    readLine(input);
+    input = trim(input);
+    std::size_t perTerm = kDefaultCoursesPerTerm;
+    if (!input.empty()) {
+        const bool oneDigit = input.size() == 1 && input[0] >= '1' && input[0] <= '9';
+        perTerm = oneDigit ? static_cast<std::size_t>(input[0] - '0') : 0;
+        if (perTerm == 0 || perTerm > kMaxCoursesPerTerm) {
+            out_ << "That is not a number from 1 to " << kMaxCoursesPerTerm << ".\n";
+            return;
+        }
+    }
+
+    out_ << "Courses already completed, separated by commas (press Enter for none): ";
+    readLine(input);
+    std::vector<PrerequisiteGraph::Id> completed;
+    std::string part;
+    for (std::size_t start = 0; start <= input.size();) {
+        const std::size_t comma = std::min(input.find(',', start), input.size());
+        part = toUpper(trim(input.substr(start, comma - start)));
+        start = comma + 1;
+        if (part.empty()) {
+            continue;
+        }
+        if (!isCourseNumber(part)) {
+            out_ << "One of the completed courses is not a course number. Enter letters and three "
+                    "digits, such as CSCI200.\n";
+            return;
+        }
+        const std::optional<PrerequisiteGraph::Id> id = graph.idOf(part);
+        if (!id) {
+            out_ << "Course " << part << " was not found.\n";
+            return;
+        }
+        completed.push_back(*id);
+    }
+
+    const SemesterPlan plan = planSemesters(graph, perTerm, completed);
+    if (!plan.alreadyDone.empty()) {
+        out_ << "Counted as completed, with their prerequisites (" << plan.alreadyDone.size()
+             << "): ";
+        for (std::size_t i = 0; i < plan.alreadyDone.size(); ++i) {
+            out_ << (i == 0 ? "" : ", ") << graph.numberOf(plan.alreadyDone[i]);
+        }
+        out_ << "\n";
+    }
+    if (plan.remaining == 0) {
+        out_ << "Every course in the catalog is already completed.\n";
+        return;
+    }
+    out_ << "Semester plan, at most " << perTerm << (perTerm == 1 ? " course" : " courses")
+         << " per term:\n";
+    for (std::size_t t = 0; t < plan.terms.size(); ++t) {
+        out_ << "Term " << t + 1 << "\n";
+        for (const PrerequisiteGraph::Id id : plan.terms[t]) {
+            const Course* course = catalog_->find(graph.numberOf(id));
+            out_ << "  " << course->number << ", " << course->title << "\n";
+        }
+    }
+    out_ << plan.remaining << (plan.remaining == 1 ? " course" : " courses") << " in "
+         << plan.terms.size() << (plan.terms.size() == 1 ? " term" : " terms") << ". ";
+    if (plan.provablyShortest()) {
+        out_ << "No plan can use fewer than " << plan.lowerBound
+             << " terms, so this plan is the shortest possible.\n";
+    } else {
+        out_ << "No plan can use fewer than " << plan.lowerBound << " terms, so this plan is at "
+             << "most " << plan.terms.size() - plan.lowerBound
+             << (plan.terms.size() - plan.lowerBound == 1 ? " term" : " terms")
+             << " longer than the best one.\n";
+    }
 }
 
 }  // namespace planner

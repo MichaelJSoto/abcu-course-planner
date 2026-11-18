@@ -2,13 +2,14 @@
 // menu.hpp
 // Programmer: Michael Soto
 // Date: November 18, 2026
-// Version: 2.2.0
+// Version: 2.3.0
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 // Origin: displayMenu, printCourseList, printCourse and main in ProjectTwo.cpp (CS 300).
 //
 // Intent:
 //   Run the advisor's menu: load a catalog, print the course list, print one course with
-//   its prerequisites, and print every course a student must finish before a given one.
+//   its prerequisites, print every course a student must finish before a given one, and
+//   build a term-by-term semester plan.
 //
 // Decision:
 //   The menu reads from any std::istream and writes to any std::ostream instead of using
@@ -32,6 +33,7 @@ enum class MenuChoice {
     PrintCourseList = 2,
     PrintCourse = 3,
     PrintAllPrerequisites = 4,
+    BuildSemesterPlan = 5,
     Exit = 9,
 };
 
@@ -52,6 +54,7 @@ private:
     void printCourseList() const;
     void printCourse();
     void printAllPrerequisites();
+    void buildSemesterPlan();
     const Course* askForCourse(const char* prompt);
     bool requireCatalog() const;
 
