@@ -1,0 +1,9 @@
+# Everything written for the enhancement uses LF line endings in the repository.
+* text=auto eol=lf
+# The CS 300 originals are kept byte for byte as submitted, so Git never converts their line endings.
+original/** -text
+# Catalog files keep their bytes too: the ABCU file uses Windows line endings, and the loader must handle both.
+*.csv -text
+*.docx binary
+*.png binary
+*.zip binary
