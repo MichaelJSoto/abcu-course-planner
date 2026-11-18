@@ -1,0 +1,7 @@
+# Build output from CMake presets, VS Code and Visual Studio
+build/
+out/
+.vs/
+CMakeUserPresets.json
+# Python caches from the helper scripts
+__pycache__/
