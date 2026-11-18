@@ -2,7 +2,7 @@
 // catalog.hpp
 // Programmer: Michael Soto
 // Date: November 18, 2026
-// Version: 2.1.0
+// Version: 2.2.0
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 // Origin: loadCourses and validatePrerequisites in ProjectTwo.cpp (CS 300 Project Two).
 //
@@ -17,7 +17,9 @@
 //   A8). The catalog file is treated as untrusted input: any error refuses the whole file,
 //   and every problem is collected with its line number, so an advisor fixes the file in one
 //   pass instead of one error at a time. Size limits bound the memory and time a damaged or
-//   hostile file can cost.
+//   hostile file can cost. A catalog with a prerequisite loop is refused too, since no
+//   student could ever finish it, and an accepted catalog carries its prerequisite graph
+//   and chain depths, computed once at load so every later question is cheap.
 // ============================================================================
 #pragma once
 
@@ -30,6 +32,7 @@
 #include <vector>
 
 #include "planner/course_tree.hpp"
+#include "planner/graph.hpp"
 
 namespace planner {
 
@@ -52,9 +55,13 @@ struct LoadLimits {
 /// A loaded course catalog. It cannot be changed after loading.
 class Catalog {
 public:
-    /// Wraps a finished tree; called by the loader once every check has passed.
-    Catalog(CourseTree courses, std::string source)
-        : courses_(std::move(courses)), source_(std::move(source)) {}
+    /// Wraps a finished tree and its loop-free graph; called by the loader once every check
+    /// has passed. Computes every course's chain depth once, in O(V + E).
+    Catalog(CourseTree courses, PrerequisiteGraph graph, std::string source)
+        : courses_(std::move(courses)),
+          graph_(std::move(graph)),
+          depths_(graph_.chainDepths()),
+          source_(std::move(source)) {}
 
     /// The courses, in a tree ordered by course number.
     const CourseTree& courses() const noexcept { return courses_; }
@@ -65,11 +72,19 @@ public:
     /// Finds a course by its uppercase number in O(log n); nullptr if absent.
     const Course* find(std::string_view number) const { return courses_.find(number); }
 
+    /// The prerequisite graph, with vertices in course-number order.
+    const PrerequisiteGraph& graph() const noexcept { return graph_; }
+
+    /// Chain depth of every vertex (see PrerequisiteGraph::chainDepths).
+    const std::vector<std::size_t>& depths() const noexcept { return depths_; }
+
     /// The file name the catalog was loaded from.
     const std::string& source() const noexcept { return source_; }
 
 private:
     CourseTree courses_;
+    PrerequisiteGraph graph_;
+    std::vector<std::size_t> depths_;
     std::string source_;
 };
 
@@ -90,7 +105,8 @@ struct LoadResult {
 /// when any line has a missing or malformed number, a missing, overlong or unsafe title, a
 /// malformed or self-referencing prerequisite, too many prerequisites, or a number already
 /// used on an earlier line, or when a prerequisite names no course in the file. A repeated
-/// prerequisite on one line is a warning and is listed once.
+/// prerequisite on one line is a warning and is listed once. A prerequisite loop refuses
+/// the file, and the message names every course in the loop.
 /// Runs in O(n log n) for n courses: each AVL insertion and lookup is O(log n).
 LoadResult parseCatalog(std::string_view text, std::string sourceName,
                         const LoadLimits& limits = {});

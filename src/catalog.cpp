@@ -2,7 +2,7 @@
 // catalog.cpp
 // Programmer: Michael Soto
 // Date: November 18, 2026
-// Version: 2.1.0
+// Version: 2.2.0
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 // Origin: loadCourses and validatePrerequisites in ProjectTwo.cpp (CS 300 Project Two).
 //
@@ -16,7 +16,9 @@
 //   are still checked in a second pass after the whole file is read, because a course may
 //   list a prerequisite defined on a later line (the CS 300 reason). A value is only echoed
 //   in a message after it has passed the safety check, so an error message can never carry
-//   an escape sequence to the terminal either.
+//   an escape sequence to the terminal either. The loop check runs last, on a graph built
+//   only from courses that passed every other check, and reports the loop it finds course
+//   by course (code review finding A6).
 // ============================================================================
 #include "planner/catalog.hpp"
 
@@ -126,6 +128,16 @@ bool byLine(const LoadIssue& a, const LoadIssue& b) {
     return a.line < b.line;
 }
 
+// "CSCI200 requires CSCI300, which requires CSCI200" for the loop {CSCI200, CSCI300, CSCI200}.
+std::string describeLoop(const PrerequisiteGraph& graph,
+                         const std::vector<PrerequisiteGraph::Id>& loop) {
+    std::string text = graph.numberOf(loop.front()) + " requires " + graph.numberOf(loop[1]);
+    for (std::size_t i = 2; i < loop.size(); ++i) {
+        text += ", which requires " + graph.numberOf(loop[i]);
+    }
+    return text;
+}
+
 }  // namespace
 
 LoadResult parseCatalog(std::string_view text, std::string sourceName, const LoadLimits& limits) {
@@ -192,7 +204,17 @@ LoadResult parseCatalog(std::string_view text, std::string sourceName, const Loa
     if (!result.errors.empty()) {
         return result;  // refuse the whole file: no partial catalog is ever returned
     }
-    result.catalog.emplace(std::move(courses), std::move(sourceName));
+
+    // A prerequisite loop means no student could ever finish those courses (finding A6).
+    PrerequisiteGraph graph(courses);
+    if (const auto loop = graph.findCycle()) {
+        const Course* first = courses.find(graph.numberOf(loop->front()));
+        result.errors.push_back(
+            {first->line, "starts a prerequisite loop: " + describeLoop(graph, *loop) +
+                              ", so no student could finish these courses"});
+        return result;
+    }
+    result.catalog.emplace(std::move(courses), std::move(graph), std::move(sourceName));
     return result;
 }
 

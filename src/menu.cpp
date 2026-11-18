@@ -2,12 +2,12 @@
 // menu.cpp
 // Programmer: Michael Soto
 // Date: November 18, 2026
-// Version: 2.1.0
+// Version: 2.2.0
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 // Origin: displayMenu, printCourseList, printCourse and main in ProjectTwo.cpp (CS 300).
 //
 // Intent:
-//   Implement the menu loop and the three advising options declared in menu.hpp.
+//   Implement the menu loop and the advising options declared in menu.hpp.
 //
 // Decision:
 //   Input is still read a whole line at a time with getline and compared as text (the
@@ -46,9 +46,8 @@ void printIssue(std::ostream& out, const char* label, const LoadIssue& issue) {
 
 // Every menu option, in the order the menu lists them.
 constexpr MenuChoice kChoices[] = {
-    MenuChoice::LoadCatalog,
-    MenuChoice::PrintCourseList,
-    MenuChoice::PrintCourse,
+    MenuChoice::LoadCatalog, MenuChoice::PrintCourseList,
+    MenuChoice::PrintCourse, MenuChoice::PrintAllPrerequisites,
     MenuChoice::Exit,
 };
 
@@ -93,6 +92,7 @@ void Menu::displayMenu() const {
          << "   1. Load Data Structure.\n"
          << "   2. Print Course List.\n"
          << "   3. Print Course.\n"
+         << "   4. Print All Prerequisites.\n"
          << "   9. Exit\n"
          << "\n"
          << "What would you like to do? ";
@@ -122,6 +122,9 @@ void Menu::run() {
                 break;
             case MenuChoice::PrintCourse:
                 printCourse();
+                break;
+            case MenuChoice::PrintAllPrerequisites:
+                printAllPrerequisites();
                 break;
             case MenuChoice::Exit:
                 out_ << "Thank you for using the course planner!\n";
@@ -158,7 +161,7 @@ void Menu::loadCatalog() {
          << " read.\n";
 }
 
-// Options 2 and 3 need a catalog; say so instead of printing nothing.
+// Options 2 to 4 need a catalog; say so instead of printing nothing.
 bool Menu::requireCatalog() const {
     if (catalog_) {
         return true;
@@ -180,21 +183,29 @@ void Menu::printCourseList() const {
 
 // Option 3: print one course's title and each prerequisite's number and title. The lookup
 // ignores case because the input is uppercased before searching.
-void Menu::printCourse() {
-    if (!requireCatalog()) {
-        return;
-    }
-    out_ << "What course do you want to know about? ";
+// Asks for a course number and returns the course, or prints why not and returns nullptr.
+const Course* Menu::askForCourse(const char* prompt) {
+    out_ << prompt;
     std::string input;
     readLine(input);
     const std::string number = toUpper(trim(input));
     if (!isCourseNumber(number)) {
         out_ << "That is not a course number. Enter letters and three digits, such as CSCI200.\n";
-        return;
+        return nullptr;
     }
     const Course* course = catalog_->find(number);
     if (course == nullptr) {
         out_ << "Course " << number << " was not found.\n";
+    }
+    return course;
+}
+
+void Menu::printCourse() {
+    if (!requireCatalog()) {
+        return;
+    }
+    const Course* course = askForCourse("What course do you want to know about? ");
+    if (course == nullptr) {
         return;
     }
     out_ << course->number << ", " << course->title << "\n";
@@ -208,6 +219,43 @@ void Menu::printCourse() {
         // The loader guarantees every prerequisite exists, so required is never null here.
         out_ << "  " << prerequisite << ", " << (required ? required->title : "") << "\n";
     }
+}
+
+// Option 4: every course a student must finish first, directly or through other courses,
+// listed in an order they could be taken, then the longest chain, which sets the fewest
+// terms the course can possibly take. Both come from the prerequisite graph in O(V + E).
+void Menu::printAllPrerequisites() {
+    if (!requireCatalog()) {
+        return;
+    }
+    const Course* course = askForCourse("What course do you want the full prerequisite list for? ");
+    if (course == nullptr) {
+        return;
+    }
+    const PrerequisiteGraph& graph = catalog_->graph();
+    const std::vector<std::size_t>& depths = catalog_->depths();
+    const PrerequisiteGraph::Id id = *graph.idOf(course->number);
+    out_ << course->number << ", " << course->title << "\n";
+
+    const std::vector<PrerequisiteGraph::Id> before = graph.allPrerequisites(id, depths);
+    if (before.empty()) {
+        out_ << "No prerequisites: a student can take it in any term.\n";
+        return;
+    }
+    out_ << "Every course a student must finish first, in an order they can be taken ("
+         << before.size() << (before.size() == 1 ? " course" : " courses") << "):\n";
+    for (const PrerequisiteGraph::Id need : before) {
+        const Course* required = catalog_->find(graph.numberOf(need));
+        out_ << "  " << required->number << ", " << required->title << "\n";
+    }
+
+    const std::vector<PrerequisiteGraph::Id> chain = graph.longestChainTo(id, depths);
+    out_ << "Longest chain (" << chain.size() << " courses, so at least " << chain.size()
+         << " terms): ";
+    for (std::size_t i = 0; i < chain.size(); ++i) {
+        out_ << (i == 0 ? "" : " -> ") << graph.numberOf(chain[i]);
+    }
+    out_ << "\n";
 }
 
 }  // namespace planner
