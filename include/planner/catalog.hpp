@@ -2,7 +2,7 @@
 // catalog.hpp
 // Programmer: Michael Soto
 // Date: November 18, 2026
-// Version: 2.2.0
+// Version: 2.4.1
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 // Origin: loadCourses and validatePrerequisites in ProjectTwo.cpp (CS 300 Project Two).
 //
@@ -38,7 +38,9 @@ namespace planner {
 
 /// One problem found while loading, tied to a line of the file (0 means the whole file).
 struct LoadIssue {
+    /// Line of the catalog file (1-based), or 0 for a problem with the whole file.
     std::size_t line = 0;
+    /// What is wrong, phrased to follow "line N", for example "has no course number".
     std::string message;
 };
 
