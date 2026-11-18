@@ -4,6 +4,31 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 Finding numbers (A1 to A12) refer to the Milestone One code review of the CS 300 original,
 which is kept unchanged in `original/`.
 
+## [2.4.0] - 2026-11-18
+
+The data structure choice is measured instead of assumed. See `docs/BENCHMARKS.md`.
+
+### Added
+- `bench/structures.cpp`: my AVL tree against `std::map`, `std::unordered_map` and a sorted
+  `std::vector` on catalogs of 1,000 to 100,000 courses, timing load, lookup, listing in order
+  and adding one course to a loaded catalog. Median of 7 runs after a warm-up, Release build.
+- `bench/graph_scaling.cpp`: graph build, cycle detection, chain depths and the semester plan
+  on generated catalogs of 1,000 to 100,000 courses, each divided by its claimed Big-O cost.
+- `bench/recursion_probe.cpp`: the rejected recursive search, run as its own process so the
+  chain length where it overflows the stack can be recorded.
+- `scripts/run_benchmarks.ps1` saves every result in `docs/evidence/`, and
+  `scripts/plot_benchmarks.py` draws light and dark charts in `docs/images/` from them.
+- `docs/BENCHMARKS.md`: the Big-O table next to the measured numbers, and what they mean.
+
+### Findings
+- At 100,000 courses the sorted vector loads, looks up and lists faster than both trees, but
+  adding one course to it costs 221,901.7 ns against 712.5 ns for the AVL tree, because it
+  shifts every later course. The hash table looks up fastest but lists 37 times slower than the
+  AVL tree, because it has to sort first.
+- My AVL tree looks courses up 31% faster than `std::map` and loads 28% slower.
+- The AVL tree stays within 13 times of the fastest structure on every operation; each
+  alternative has one operation where it is hundreds of times slower than the best. It stays.
+
 ## [2.3.0] - 2026-11-18
 
 The planner now answers "what should a student take, and when?" The option CS 300 labeled
@@ -59,8 +84,9 @@ prerequisites and can tell when a catalog could never be finished.
 
 ### Changed
 - Every graph search uses an explicit stack instead of recursion. A recursive version of the
-  same search crashed with a stack overflow on a 20,000-course chain in a Debug build and on a
-  30,000-course chain in Release; the explicit stack handles 100,000.
+  same search crashed with a stack overflow on a 15,000-course chain in a Debug build and on a
+  25,000-course chain in Release (measured in 2.4.0, `docs/evidence/recursion_probe.csv`); the
+  explicit stack handles 100,000.
 
 ## [2.1.0] - 2026-11-18
 

@@ -1,0 +1,5 @@
+Measured on: 2026-11-18
+Processor: AMD Ryzen AI 9 365 w/ Radeon 880M
+Memory: 31 GB
+Operating system: Microsoft Windows 11 Home
+Build: msvc-release preset (MSVC, /O2), one thread
