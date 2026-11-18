@@ -2,24 +2,29 @@
 // catalog.cpp
 // Programmer: Michael Soto
 // Date: November 18, 2026
-// Version: 2.0.0
+// Version: 2.1.0
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 // Origin: loadCourses and validatePrerequisites in ProjectTwo.cpp (CS 300 Project Two).
 //
 // Intent:
-//   Implement catalog loading: CSV records become courses in the tree, then every
-//   prerequisite is checked against the finished tree.
+//   Implement catalog loading: validate every CSV record, build the tree from the valid
+//   ones, then check every prerequisite against the finished tree.
 //
 // Decision:
-//   Prerequisites are still checked in a second pass after the whole file is read, because
-//   a course may list a prerequisite defined on a later line (the CS 300 reason). The rules
-//   for each line match CS 300 for now; stricter validation comes in its own change.
+//   Validation keeps going after the first error so the advisor sees every problem at once,
+//   but nothing is ever returned as a catalog unless the error list is empty. Prerequisites
+//   are still checked in a second pass after the whole file is read, because a course may
+//   list a prerequisite defined on a later line (the CS 300 reason). A value is only echoed
+//   in a message after it has passed the safety check, so an error message can never carry
+//   an escape sequence to the terminal either.
 // ============================================================================
 #include "planner/catalog.hpp"
 
 #include <algorithm>
+#include <filesystem>
 #include <fstream>
-#include <sstream>
+#include <system_error>
+#include <unordered_set>
 
 #include "planner/csv.hpp"
 #include "planner/text.hpp"
@@ -34,68 +39,192 @@ bool isBlankRecord(const CsvRecord& record) {
                        [](const std::string& field) { return trim(field).empty(); });
 }
 
+// Quotes a value for a message only when it is safe and short; otherwise names it vaguely.
+std::string showValue(const std::string& value, std::size_t maxLength = 24) {
+    if (value.size() > maxLength || describeUnsafeText(value)) {
+        return "a value that cannot be shown";
+    }
+    return "\"" + value + "\"";
+}
+
+// Collects the problems found on one line and turns them into LoadIssues.
+class LineChecker {
+public:
+    LineChecker(std::size_t line, std::vector<LoadIssue>& errors)
+        : line_(line), errors_(errors), before_(errors.size()) {}
+
+    void fail(std::string message) { errors_.push_back({line_, std::move(message)}); }
+    bool passed() const { return errors_.size() == before_; }
+
+private:
+    std::size_t line_;
+    std::vector<LoadIssue>& errors_;
+    std::size_t before_;
+};
+
+// Validates one record and fills 'course'. Returns false (with errors added) if it fails.
+bool readCourse(const CsvRecord& record, const LoadLimits& limits, Course& course,
+                LoadResult& result) {
+    LineChecker check(record.line, result.errors);
+    if (record.fields.size() < 2) {
+        check.fail("has a course number but no title");
+        return false;
+    }
+
+    // Course number: required, and letters then digits (finding A10 accepted an empty one).
+    course.line = record.line;
+    course.number = toUpper(trim(record.fields[0]));
+    if (course.number.empty()) {
+        check.fail("has no course number");
+    } else if (!isCourseNumber(course.number)) {
+        check.fail("has course number " + showValue(course.number) +
+                   ", which is not 2 to 4 letters followed by 3 digits");
+    }
+
+    // Title: required, bounded, and safe to print.
+    course.title = trim(record.fields[1]);
+    if (course.title.empty()) {
+        check.fail("has no title");
+    } else if (const auto unsafe = describeUnsafeText(course.title)) {
+        check.fail("has a title that " + *unsafe);
+    } else if (course.title.size() > limits.maxTitleBytes) {
+        check.fail("has a title longer than " + std::to_string(limits.maxTitleBytes) +
+                   " characters");
+    }
+
+    // Prerequisites: every remaining non-empty field. Empty fields (from trailing commas
+    // such as "MATH201,Discrete Mathematics,,") are skipped so they never become blanks.
+    for (std::size_t i = 2; i < record.fields.size(); ++i) {
+        std::string prerequisite = toUpper(trim(record.fields[i]));
+        if (prerequisite.empty()) {
+            continue;
+        }
+        if (!isCourseNumber(prerequisite)) {
+            check.fail("lists prerequisite " + showValue(prerequisite) +
+                       ", which is not a course number");
+            continue;
+        }
+        if (prerequisite == course.number) {
+            check.fail("lists " + course.number + " as its own prerequisite");
+            continue;
+        }
+        const auto& listed = course.prerequisites;
+        if (std::find(listed.begin(), listed.end(), prerequisite) != listed.end()) {
+            result.warnings.push_back(
+                {record.line, "lists prerequisite " + prerequisite + " twice; it is kept once"});
+            continue;
+        }
+        course.prerequisites.push_back(std::move(prerequisite));
+    }
+    if (course.prerequisites.size() > limits.maxPrerequisites) {
+        check.fail("lists more than " + std::to_string(limits.maxPrerequisites) + " prerequisites");
+    }
+    return check.passed();
+}
+
+bool byLine(const LoadIssue& a, const LoadIssue& b) {
+    return a.line < b.line;
+}
+
 }  // namespace
 
-LoadResult parseCatalog(std::string_view text, std::string sourceName) {
+LoadResult parseCatalog(std::string_view text, std::string sourceName, const LoadLimits& limits) {
     LoadResult result;
-    const CsvResult csv = parseCsv(text);
+    CsvLimits csvLimits;
+    csvLimits.maxRecordBytes = limits.maxRecordBytes;
+    csvLimits.maxFields = limits.maxPrerequisites + 16;  // room for trailing empty fields
+    const CsvResult csv = parseCsv(text, csvLimits);
     if (csv.error) {
         result.errors.push_back({csv.error->line, csv.error->message});
         return result;
     }
 
     CourseTree courses;
+    // Numbers of courses that failed validation, so a later course that lists one of them
+    // is not also reported as naming a course that is missing from the file.
+    std::unordered_set<std::string> rejected;
     for (const CsvRecord& record : csv.records) {
         if (isBlankRecord(record)) {
             continue;
         }
-        // A valid line needs at least a course number and a title.
-        if (record.fields.size() < 2) {
-            result.warnings.push_back({record.line, "has fewer than two values and was skipped"});
-            continue;
+        if (courses.size() == limits.maxCourses) {
+            result.errors.push_back({record.line, "goes past the limit of " +
+                                                      std::to_string(limits.maxCourses) +
+                                                      " courses in one catalog"});
+            break;
         }
         Course course;
-        course.number = toUpper(trim(record.fields[0]));
-        course.title = trim(record.fields[1]);
-        course.line = record.line;
-        // Any remaining fields are prerequisites. Empty fields (from trailing commas such
-        // as "MATH201,Discrete Mathematics,,") are skipped so they never become blanks.
-        for (std::size_t i = 2; i < record.fields.size(); ++i) {
-            std::string prerequisite = toUpper(trim(record.fields[i]));
-            if (!prerequisite.empty()) {
-                course.prerequisites.push_back(std::move(prerequisite));
+        if (!readCourse(record, limits, course, result)) {
+            if (isCourseNumber(course.number)) {
+                rejected.insert(course.number);
             }
+            continue;
         }
-        courses.insert(std::move(course));
+        // A repeated number is an error, not a silent skip (finding A7): CS 300 kept the
+        // first line and dropped the second without a word, revised title and all.
+        const std::size_t line = course.line;
+        const std::string number = course.number;
+        const auto [stored, inserted] = courses.insert(std::move(course));
+        if (!inserted) {
+            result.errors.push_back({line, "repeats course number " + number +
+                                               ", first defined on line " +
+                                               std::to_string(stored->line)});
+        }
     }
 
-    // Every prerequisite must name a course in the file.
+    // Every prerequisite must name a course in the file. Checked after the whole file is
+    // read, because a prerequisite may be defined on a later line.
     courses.forEachInOrder([&](const Course& course) {
         for (const std::string& prerequisite : course.prerequisites) {
-            if (courses.find(prerequisite) == nullptr) {
+            if (courses.find(prerequisite) == nullptr && rejected.count(prerequisite) == 0) {
                 result.errors.push_back({course.line, "lists prerequisite " + prerequisite +
                                                           " for " + course.number +
                                                           ", which is not a course in the file"});
             }
         }
     });
+    if (courses.empty() && result.errors.empty()) {
+        result.errors.push_back({0, "the file has no courses"});
+    }
+
+    std::stable_sort(result.errors.begin(), result.errors.end(), byLine);
+    std::stable_sort(result.warnings.begin(), result.warnings.end(), byLine);
     if (!result.errors.empty()) {
-        return result;
+        return result;  // refuse the whole file: no partial catalog is ever returned
     }
     result.catalog.emplace(std::move(courses), std::move(sourceName));
     return result;
 }
 
-LoadResult loadCatalogFile(const std::string& path) {
-    std::ifstream file(path, std::ios::binary);
-    if (!file.is_open()) {
-        LoadResult result;
-        result.errors.push_back({0, "could not open the file " + path});
+LoadResult loadCatalogFile(const std::string& path, const LoadLimits& limits) {
+    LoadResult result;
+    std::error_code error;
+    if (!std::filesystem::is_regular_file(path, error)) {
+        result.errors.push_back({0, "could not open the file " + showValue(path, 260)});
         return result;
     }
-    std::ostringstream buffer;
-    buffer << file.rdbuf();
-    return parseCatalog(buffer.str(), path);
+    const std::uintmax_t size = std::filesystem::file_size(path, error);
+    if (!error && size > limits.maxFileBytes) {
+        result.errors.push_back({0, "the file is " + std::to_string(size) +
+                                        " bytes, over the limit of " +
+                                        std::to_string(limits.maxFileBytes) + " bytes"});
+        return result;
+    }
+    std::ifstream file(path, std::ios::binary);
+    if (!file.is_open()) {
+        result.errors.push_back({0, "could not open the file " + showValue(path, 260)});
+        return result;
+    }
+    // Read at most one byte past the limit, in case the file grew after the size check.
+    std::string text(static_cast<std::size_t>(limits.maxFileBytes) + 1, '\0');
+    file.read(text.data(), static_cast<std::streamsize>(text.size()));
+    text.resize(static_cast<std::size_t>(file.gcount()));
+    if (text.size() > limits.maxFileBytes) {
+        result.errors.push_back(
+            {0, "the file is over the limit of " + std::to_string(limits.maxFileBytes) + " bytes"});
+        return result;
+    }
+    return parseCatalog(text, path, limits);
 }
 
 }  // namespace planner

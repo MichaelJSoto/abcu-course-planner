@@ -4,6 +4,37 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 Finding numbers (A1 to A12) refer to the Milestone One code review of the CS 300 original,
 which is kept unchanged in `original/`.
 
+## [2.1.0] - 2026-11-18
+
+The catalog file is now treated as untrusted input. Any problem refuses the whole file, every
+problem is reported at once with its line number, and a refused file can no longer cost the
+advisor the catalog already in use.
+
+### Added
+- Validation of every line: a course number must be 2 to 4 letters and 3 digits, a title must
+  be present, at most 120 characters, valid UTF-8, and free of control characters, and every
+  prerequisite must be a well-formed number that is not the course itself.
+- A repeated course number refuses the file and names both lines. CS 300 silently kept the
+  first line and dropped the second, revised title included (A7).
+- A line with no course number refuses the file. CS 300 loaded it as a course named "" that
+  printed first in the list (A10).
+- Titles containing escape sequences, other C0 or C1 control characters, malformed UTF-8 or
+  text-direction overrides are refused, because printing them could rewrite the advisor's
+  terminal (CWE-150).
+- Limits: 1 MiB per file, 5,000 courses, 1,024 bytes per line and 12 prerequisites per course.
+- The four bad input files from the Milestone One code review are regression tests.
+- 16 more tests (56 in all).
+
+### Changed
+- A failed load leaves the catalog in use untouched (A8). The new file is parsed into a
+  separate catalog that is swapped in only after every check passes; CS 300 cleared the good
+  tree before the new file was even opened.
+- A line with fewer than two values is now an error instead of a skipped line with a warning,
+  so a course can no longer disappear from a catalog that reports success.
+- Typed text is only repeated back when it is short and safe, so a pasted escape sequence
+  cannot reach the terminal through an error message.
+- The menu prints at most 20 load errors and a count of the rest.
+
 ## [2.0.0] - 2026-11-18
 
 The single 514-line `ProjectTwo.cpp` becomes a tested library and program built with CMake.

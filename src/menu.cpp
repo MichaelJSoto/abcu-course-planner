@@ -2,7 +2,7 @@
 // menu.cpp
 // Programmer: Michael Soto
 // Date: November 18, 2026
-// Version: 2.0.0
+// Version: 2.1.0
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 // Origin: displayMenu, printCourseList, printCourse and main in ProjectTwo.cpp (CS 300).
 //
@@ -12,20 +12,28 @@
 // Decision:
 //   Input is still read a whole line at a time with getline and compared as text (the
 //   CS 300 choice), which avoids the classic "cin >> int" failure state where a typed letter
-//   leaves the stream in error mode and spins the menu forever.
+//   leaves the stream in error mode and spins the menu forever. A failed load leaves the
+//   catalog in use untouched (code review finding A8), and text the advisor typed is only
+//   echoed back after it passes the same safety check as the catalog.
 // ============================================================================
 #include "planner/menu.hpp"
 
+#include <algorithm>
 #include <istream>
 #include <optional>
 #include <ostream>
 #include <utility>
+#include <vector>
 
 #include "planner/text.hpp"
 
 namespace planner {
 
 namespace {
+
+// At most this many errors are printed for one load, so a badly damaged file cannot bury
+// the menu; the count of the rest is printed instead.
+constexpr std::size_t kMaxShownIssues = 20;
 
 // Writes one load problem as "Error: line N ..." or "Error: ..." for whole-file problems.
 void printIssue(std::ostream& out, const char* label, const LoadIssue& issue) {
@@ -52,6 +60,22 @@ std::optional<MenuChoice> parseChoice(const std::string& text) {
         }
     }
     return std::nullopt;
+}
+
+// Prints up to kMaxShownIssues issues and a count of any that were not shown.
+void printIssues(std::ostream& out, const char* label, const std::vector<LoadIssue>& issues) {
+    const std::size_t shown = std::min(issues.size(), kMaxShownIssues);
+    for (std::size_t i = 0; i < shown; ++i) {
+        printIssue(out, label, issues[i]);
+    }
+    if (issues.size() > shown) {
+        out << "(" << issues.size() - shown << " more not shown.)\n";
+    }
+}
+
+// True when typed text is short and safe enough to repeat back in a message.
+bool isEchoSafe(const std::string& text) {
+    return text.size() <= 12 && !describeUnsafeText(text);
 }
 
 }  // namespace
@@ -85,7 +109,8 @@ void Menu::run() {
         const std::string text = trim(input);
         const std::optional<MenuChoice> choice = parseChoice(text);
         if (!choice) {
-            out_ << text << " is not a valid option.\n";  // the sample's "8 is not a valid option."
+            // The sample's "8 is not a valid option." when the text is safe to repeat.
+            out_ << (isEchoSafe(text) ? text : std::string("That")) << " is not a valid option.\n";
             continue;
         }
         switch (*choice) {
@@ -116,18 +141,18 @@ void Menu::loadCatalog() {
     }
 
     LoadResult result = loadCatalogFile(fileName);
-    for (const LoadIssue& warning : result.warnings) {
-        printIssue(out_, "Warning", warning);
-    }
-    for (const LoadIssue& error : result.errors) {
-        printIssue(out_, "Error", error);
-    }
+    printIssues(out_, "Warning", result.warnings);
+    printIssues(out_, "Error", result.errors);
     if (!result.ok()) {
-        catalog_.reset();
         out_ << "The data could not be loaded. Please check the file and try again.\n";
+        if (catalog_) {
+            // The new file was parsed into a separate catalog, so the one in use is intact.
+            out_ << "The catalog already loaded is still in use (" << catalog_->size()
+                 << " courses).\n";
+        }
         return;
     }
-    catalog_ = std::move(result.catalog);
+    catalog_ = std::move(result.catalog);        // swap in only after the whole file passed
     const std::size_t count = catalog_->size();  // O(1): the tree keeps a running count
     out_ << "Courses loaded successfully. " << count << (count == 1 ? " course" : " courses")
          << " read.\n";
@@ -163,6 +188,10 @@ void Menu::printCourse() {
     std::string input;
     readLine(input);
     const std::string number = toUpper(trim(input));
+    if (!isCourseNumber(number)) {
+        out_ << "That is not a course number. Enter letters and three digits, such as CSCI200.\n";
+        return;
+    }
     const Course* course = catalog_->find(number);
     if (course == nullptr) {
         out_ << "Course " << number << " was not found.\n";
