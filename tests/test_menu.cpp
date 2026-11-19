@@ -2,7 +2,7 @@
 // test_menu.cpp
 // Programmer: Michael Soto
 // Date: November 18, 2026
-// Version: 2.1.0
+// Version: 2.2.0
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 //
 // Intent:
@@ -108,4 +108,41 @@ TEST_CASE("an unsafe or long menu choice is not echoed") {
     CHECK_FALSE(contains(output, "\x1B"));
     CHECK(contains(output, "That is not a valid option."));
     CHECK_FALSE(contains(output, "this is a very long answer is not"));
+}
+
+// ---- Added in 2.2.0 ------------------------------------------------------------
+
+TEST_CASE("option 4 lists every prerequisite of CSCI400 and its longest chain") {
+    const std::string output = runSession("1\n\n4\ncsci400\n9\n");
+    CHECK(contains(output, "   4. Print All Prerequisites.\n"));
+    CHECK(contains(output,
+                   "CSCI400, Large Software Development\n"
+                   "Every course a student must finish first, in an order they can be taken "
+                   "(7 courses):\n"
+                   "  CSCI100, Introduction to Computer Science\n"
+                   "  MATH201, Discrete Mathematics\n"
+                   "  CSCI101, Introduction to Programming in C++\n"
+                   "  CSCI200, Data Structures\n"
+                   "  CSCI301, Advanced Programming in C++\n"
+                   "  CSCI300, Introduction to Algorithms\n"
+                   "  CSCI350, Operating Systems\n"
+                   "Longest chain (6 courses, so at least 6 terms): "
+                   "CSCI100 -> CSCI101 -> CSCI200 -> CSCI300 -> CSCI350 -> CSCI400\n"));
+}
+
+TEST_CASE("option 4 on a course with no prerequisites says so") {
+    const std::string output = runSession("1\n\n4\nMATH201\n9\n");
+    CHECK(contains(output,
+                   "MATH201, Discrete Mathematics\n"
+                   "No prerequisites: a student can take it in any term.\n"));
+}
+
+TEST_CASE("the code review's loop file is refused at the menu") {
+    const std::string loop =
+        std::string(PLANNER_SOURCE_DIR) + "/tests/fixtures/code_review/1_cycle.csv";
+    const std::string output = runSession("1\n" + loop + "\n9\n");
+    CHECK(contains(output,
+                   "Error: line 2 starts a prerequisite loop: CSCI200 requires CSCI300, "
+                   "which requires CSCI200, so no student could finish these courses."));
+    CHECK(contains(output, "The data could not be loaded."));
 }

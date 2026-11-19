@@ -4,6 +4,32 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 Finding numbers (A1 to A12) refer to the Milestone One code review of the CS 300 original,
 which is kept unchanged in `original/`.
 
+## [2.2.0] - 2026-11-18
+
+Prerequisites become a directed graph, so the planner can see past a course's direct
+prerequisites and can tell when a catalog could never be finished.
+
+### Added
+- `PrerequisiteGraph`: vertices in course-number order and two adjacency lists per course
+  (what it requires and what it unlocks), built in O(V + E) when a catalog loads.
+- Cycle detection by three-color depth-first search, O(V + E). A catalog with a prerequisite
+  loop is refused, and the message spells out the loop course by course, for example "CSCI200
+  requires CSCI300, which requires CSCI200" (A6). CS 300 loaded that file and reported success.
+- Chain depths by memoized depth-first search: each course's longest prerequisite chain is
+  computed once and reused, O(V + E) for the whole catalog.
+- Menu option 4, Print All Prerequisites: every course a student must finish before the chosen
+  one, directly or indirectly, in an order that can be followed term by term, plus the longest
+  chain, which is the fewest terms the course can take (A1). CS 300 showed direct
+  prerequisites only.
+- Ten graph tests and three menu tests (69 in all): the ABCU answers worked by hand, a loop
+  behind a tail, a 20-level ladder of shared prerequisites, and a 100,000-course chain with and
+  without a loop.
+
+### Changed
+- Every graph search uses an explicit stack instead of recursion. A recursive version of the
+  same search crashed with a stack overflow on a 20,000-course chain in a Debug build and on a
+  30,000-course chain in Release; the explicit stack handles 100,000.
+
 ## [2.1.0] - 2026-11-18
 
 The catalog file is now treated as untrusted input. Any problem refuses the whole file, every
