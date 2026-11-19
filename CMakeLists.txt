@@ -2,7 +2,7 @@
 # CMakeLists.txt
 # Programmer: Michael Soto
 # Date: November 18, 2026
-# Version: 2.3.0
+# Version: 2.4.0
 # Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 #
 # Intent:
@@ -19,7 +19,7 @@
 cmake_minimum_required(VERSION 3.22)
 
 project(abcu_course_planner
-    VERSION 2.3.0
+    VERSION 2.4.0
     DESCRIPTION "ABCU course planner: prerequisite graph, semester plans and a data structure benchmark"
     LANGUAGES CXX)
 
@@ -82,8 +82,13 @@ configure_file(${PROJECT_SOURCE_DIR}/data/abcu_catalog.csv
 
 # ---- Measurement programs (run on the Release preset) ---------------------------
 if(PLANNER_BUILD_BENCHMARKS)
-    add_executable(plan_quality bench/plan_quality.cpp)
-    target_link_libraries(plan_quality PRIVATE planner_core)
+    foreach(program structures graph_scaling plan_quality)
+        add_executable(${program} bench/${program}.cpp)
+        target_link_libraries(${program} PRIVATE planner_core)
+    endforeach()
+    # The rejected recursive design, kept only to measure where it fails.
+    add_executable(recursion_probe bench/recursion_probe.cpp)
+    target_link_libraries(recursion_probe PRIVATE planner_settings)
 endif()
 
 # ---- Unit tests -------------------------------------------------------------

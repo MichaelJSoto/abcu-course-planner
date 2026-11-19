@@ -2,7 +2,7 @@
 // test_headers.cpp
 // Programmer: Michael Soto
 // Date: November 18, 2026
-// Version: 2.0.0
+// Version: 2.4.0
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 //
 // Intent:
@@ -66,7 +66,7 @@ bool needsHeader(const fs::path& relative) {
     const std::string extension = relative.extension().string();
     const std::string name = relative.filename().string();
     return extension == ".cpp" || extension == ".hpp" || extension == ".yml" ||
-           extension == ".py" || name == "CMakeLists.txt";
+           extension == ".py" || extension == ".ps1" || name == "CMakeLists.txt";
 }
 
 }  // namespace
