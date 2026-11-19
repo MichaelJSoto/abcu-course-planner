@@ -2,7 +2,7 @@
 # CMakeLists.txt
 # Programmer: Michael Soto
 # Date: November 18, 2026
-# Version: 2.4.0
+# Version: 2.4.1
 # Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 #
 # Intent:
@@ -19,7 +19,7 @@
 cmake_minimum_required(VERSION 3.22)
 
 project(abcu_course_planner
-    VERSION 2.4.0
+    VERSION 2.4.1
     DESCRIPTION "ABCU course planner: prerequisite graph, semester plans and a data structure benchmark"
     LANGUAGES CXX)
 

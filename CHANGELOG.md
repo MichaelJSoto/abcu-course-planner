@@ -4,6 +4,34 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 Finding numbers (A1 to A12) refer to the Milestone One code review of the CS 300 original,
 which is kept unchanged in `original/`.
 
+## [2.4.1] - 2026-11-18
+
+Documentation only; no behavior changes, and the 2.4.0 measurements still apply.
+
+### Added
+- A README in two parts: a guide for advisors (the menu, how to read options 4 and 5, the
+  catalog format, and what each load error means) and a guide for developers (build and test in
+  VS Code or a terminal, the layout, every algorithm with its cost, and a security table).
+- The map below from each Milestone One code review finding to the release that closed it.
+- Comments on the remaining undocumented public fields (`LoadIssue`, `CsvRecord`, `CsvIssue`).
+
+### Code review findings
+
+| Finding | Problem in CS 300 | Closed in | How |
+|---|---|---|---|
+| A1 | Only direct prerequisites were shown | 2.2.0 | Option 4 lists every prerequisite and the longest chain |
+| A2 | No semester plan; an alphabetical list was labeled "sample schedule" | 2.3.0 | Option 5 builds a plan; option 2 relabeled |
+| A3 | Counting courses copied the whole tree, O(*n*) | 2.0.0 | Running count, O(1) |
+| A4 | Menu choices were bare literals and the file name was hard-coded | 2.0.0 | `MenuChoice` and a catalog argument |
+| A5 | Header had no version or intent; loading called "expected" O(*n* log *n*) | 2.0.0 | Programmer, date, version, intent and decision headers, checked by a test |
+| A6 | A prerequisite loop loaded as a valid catalog | 2.2.0 | Three-color DFS refuses it and prints the loop |
+| A7 | A repeated course number was dropped without a word | 2.1.0 | The file is refused, naming both lines |
+| A8 | A failed reload erased the good catalog | 2.1.0 | Parse into a new catalog, swap only on success |
+| A9 | Splitting on every comma broke quoted titles | 2.0.0 | RFC 4180 parser |
+| A10 | A line starting with a comma became a course with no number | 2.1.0 | Every number is validated |
+| A11 | Raw `new` and `delete` | 2.0.0 | `std::unique_ptr` ownership |
+| A12 | One file, no build script, no tests | 2.0.0 | CMake, doctest (82 tests by 2.3.0), CI on two compilers |
+
 ## [2.4.0] - 2026-11-18
 
 The data structure choice is measured instead of assumed. See `docs/BENCHMARKS.md`.

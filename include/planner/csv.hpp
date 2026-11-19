@@ -2,7 +2,7 @@
 // csv.hpp
 // Programmer: Michael Soto
 // Date: November 18, 2026
-// Version: 2.0.0
+// Version: 2.4.1
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 // Origin: replaces splitOnComma in ProjectTwo.cpp (CS 300 Project Two, June 2026).
 //
@@ -31,13 +31,16 @@ namespace planner {
 
 /// One CSV record: its fields exactly as written (quotes removed, nothing trimmed).
 struct CsvRecord {
+    /// The record's values in file order, with quotes removed and nothing trimmed.
     std::vector<std::string> fields;
     std::size_t line = 0;  ///< Line where the record starts (1-based).
 };
 
 /// Why parsing stopped, and on which line.
 struct CsvIssue {
+    /// Line where the problem was found (1-based).
     std::size_t line = 0;
+    /// What is wrong, phrased to follow "line N", for example "has text after a closing quote".
     std::string message;
 };
 
