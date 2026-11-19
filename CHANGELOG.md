@@ -4,6 +4,38 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 Finding numbers (A1 to A12) refer to the Milestone One code review of the CS 300 original,
 which is kept unchanged in `original/`.
 
+## [2.3.0] - 2026-11-18
+
+The planner now answers "what should a student take, and when?" The option CS 300 labeled
+"Here is a sample schedule" printed an alphabetical list; this release builds a real one (A2).
+
+### Added
+- `planSemesters()`: Kahn's topological sort with a per-term limit and a priority queue that
+  takes the course with the longest chain still waiting on it first (a greedy rule in the
+  family of Hu's level schedule). O(V log V + E). Courses a student already completed, and
+  everything they require, count as done.
+- A lower bound with every plan: the longer of the remaining courses divided by the limit
+  (rounded up) and the longest remaining chain. When the plan meets it, the plan is provably
+  the shortest possible, and the menu says so; otherwise the menu says how many terms longer
+  than the best the plan could be. Scheduling under a per-term limit is NP-complete in
+  general (Ullman, 1975), so the greedy rule is a deliberate trade of exactness for speed.
+- `chainHeights()` on the graph, the mirror of `chainDepths()`, sharing one memoized search.
+- `exactShortestPlanLength()`: breadth-first search over every set of completed courses,
+  limited to 16 courses, used only to measure the greedy rule.
+- `bench/plan_quality.cpp` and `docs/evidence/plan_quality.json`: on 216,000 random loop-free
+  catalogs of 4 to 12 courses, the default rule matched the exact optimum in 215,952, lost one
+  term in 48 and never lost more than one; the lower bound proved 209,161 plans shortest.
+- Menu option 5, Build Semester Plan: asks for the most courses per term (1 to 6, default 3)
+  and any completed courses, then prints each term. The ABCU catalog takes 6 terms at 3 per
+  term, which the lower bound proves is the shortest possible.
+- 13 more tests (82 in all), including 600 random catalogs checked against the exact search
+  and two catalogs where a greedy rule loses a term.
+
+### Changed
+- Ties between equally long chains go to the course that more courses are waiting on. Breaking
+  ties by course number lost a term 165 times on the same 216,000 catalogs, against 48.
+- Option 2 now says "Here is the course list, in alphanumeric order" (A2).
+
 ## [2.2.0] - 2026-11-18
 
 Prerequisites become a directed graph, so the planner can see past a course's direct

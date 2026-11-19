@@ -2,7 +2,7 @@
 // test_menu.cpp
 // Programmer: Michael Soto
 // Date: November 18, 2026
-// Version: 2.2.0
+// Version: 2.3.0
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 //
 // Intent:
@@ -145,4 +145,53 @@ TEST_CASE("the code review's loop file is refused at the menu") {
                    "Error: line 2 starts a prerequisite loop: CSCI200 requires CSCI300, "
                    "which requires CSCI200, so no student could finish these courses."));
     CHECK(contains(output, "The data could not be loaded."));
+}
+
+// ---- Added in 2.3.0 ------------------------------------------------------------
+
+TEST_CASE("option 5 plans the ABCU catalog in 6 terms and says it is the shortest") {
+    const std::string output = runSession("1\n\n5\n\n\n9\n");
+    CHECK(contains(output, "   5. Build Semester Plan.\n"));
+    CHECK(contains(output,
+                   "Semester plan, at most 3 courses per term:\n"
+                   "Term 1\n"
+                   "  CSCI100, Introduction to Computer Science\n"
+                   "  MATH201, Discrete Mathematics\n"
+                   "Term 2\n"
+                   "  CSCI101, Introduction to Programming in C++\n"
+                   "Term 3\n"
+                   "  CSCI200, Data Structures\n"
+                   "  CSCI301, Advanced Programming in C++\n"
+                   "Term 4\n"
+                   "  CSCI300, Introduction to Algorithms\n"
+                   "Term 5\n"
+                   "  CSCI350, Operating Systems\n"
+                   "Term 6\n"
+                   "  CSCI400, Large Software Development\n"
+                   "8 courses in 6 terms. No plan can use fewer than 6 terms, so this plan is the "
+                   "shortest possible.\n"));
+}
+
+TEST_CASE("option 5 counts completed courses and their prerequisites as done") {
+    const std::string output = runSession("1\n\n5\n2\ncsci200, math201\n9\n");
+    CHECK(contains(output,
+                   "Counted as completed, with their prerequisites (4): CSCI100, CSCI101, "
+                   "CSCI200, MATH201\n"));
+    CHECK(contains(output, "Semester plan, at most 2 courses per term:\n"));
+    CHECK(contains(output, "4 courses in 3 terms."));
+}
+
+TEST_CASE("option 5 refuses a bad limit or an unknown completed course") {
+    CHECK(contains(runSession("1\n\n5\n0\n9\n"), "That is not a number from 1 to 6."));
+    CHECK(contains(runSession("1\n\n5\n12\n9\n"), "That is not a number from 1 to 6."));
+    CHECK(contains(runSession("1\n\n5\n3\nCSCI999\n9\n"), "Course CSCI999 was not found."));
+    const std::string unsafe = runSession("1\n\n5\n3\n\x1B[2J\n9\n");
+    CHECK(contains(unsafe, "One of the completed courses is not a course number."));
+    CHECK_FALSE(contains(unsafe, "\x1B"));
+}
+
+TEST_CASE("option 2 no longer calls the alphabetical list a schedule (finding A2)") {
+    const std::string output = runSession("1\n\n2\n9\n");
+    CHECK(contains(output, "Here is the course list, in alphanumeric order:"));
+    CHECK_FALSE(contains(output, "sample schedule"));
 }

@@ -1,0 +1,8 @@
+{
+  "description": "Greedy semester plans compared with the exact shortest plan on random loop-free catalogs of 4 to 12 courses, link chances 0.15 to 0.5, 2 or 3 courses per term, seed 2026",
+  "trials": 216000,
+  "tie_break": {
+    "by_number": {"optimal": 215835, "lost_a_term": 165, "max_extra_terms": 1, "proved_shortest_by_bound": 209057},
+    "most_unlocks": {"optimal": 215952, "lost_a_term": 48, "max_extra_terms": 1, "proved_shortest_by_bound": 209161}
+  }
+}

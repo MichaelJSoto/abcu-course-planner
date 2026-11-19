@@ -2,12 +2,13 @@
 // graph.cpp
 // Programmer: Michael Soto
 // Date: November 18, 2026
-// Version: 2.2.0
+// Version: 2.3.0
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 //
 // Intent:
 //   Implement the prerequisite graph: building the adjacency lists, cycle detection, the
-//   memoized chain depths, full prerequisite lists, and the longest chain to a course.
+//   memoized chain depths and heights, full prerequisite lists, and the longest chain to
+//   a course.
 //
 // Decision:
 //   Each search keeps its own stack of (course, next prerequisite to look at) pairs. That
@@ -34,6 +35,56 @@ struct Frame {
     PrerequisiteGraph::Id course;
     std::size_t next;
 };
+
+// Memoized depth-first search for the longest chain that starts at each vertex and follows
+// 'edges', counting the vertex itself. Each vertex's answer is computed once, so the whole
+// table costs O(V + E). Following prerequisite edges gives chain depths; following
+// unlock edges gives chain heights.
+std::vector<std::size_t> longestChains(
+    const std::vector<std::vector<PrerequisiteGraph::Id>>& edges) {
+    using Id = PrerequisiteGraph::Id;
+    // depth[v] = 1 + the largest value among the courses v points to. 0 marks "not
+    // computed yet"; once set, a value is reused by every later course instead of being
+    // searched again.
+    std::vector<std::size_t> depth(edges.size(), 0);
+    std::vector<char> onStack(edges.size(), 0);  // guards the no-loop precondition
+    std::vector<Frame> stack;
+    for (Id start = 0; start < edges.size(); ++start) {
+        if (depth[start] != 0) {
+            continue;  // memoized
+        }
+        stack.push_back({start, 0});
+        onStack[start] = 1;
+        while (!stack.empty()) {
+            Frame& top = stack.back();
+            const std::vector<Id>& needs = edges[top.course];
+            // Skip neighbors whose value is already known.
+            while (top.next < needs.size() && depth[needs[top.next]] != 0) {
+                ++top.next;
+            }
+            if (top.next < needs.size()) {
+                const Id need = needs[top.next];
+                if (onStack[need]) {
+                    // A loop would make this search run forever; the loader rejects loops
+                    // first, so reaching this line means a caller skipped that check.
+                    throw std::logic_error("chain lengths need a graph with no loop");
+                }
+                onStack[need] = 1;
+                stack.push_back({need, 0});  // compute this neighbor first
+                continue;
+            }
+            // Every neighbor is known: the chain from here is one longer than the longest of them.
+            std::size_t deepest = 0;
+            for (const Id need : needs) {
+                deepest = std::max(deepest, depth[need]);
+            }
+            depth[top.course] = deepest + 1;
+            onStack[top.course] = 0;
+            stack.pop_back();
+        }
+    }
+    return depth;
+}
 
 }  // namespace
 
@@ -113,46 +164,11 @@ std::optional<std::vector<PrerequisiteGraph::Id>> PrerequisiteGraph::findCycle()
 }
 
 std::vector<std::size_t> PrerequisiteGraph::chainDepths() const {
-    // depth[v] = 1 + the largest depth among v's prerequisites. 0 marks "not computed yet";
-    // once set, a value is reused by every later course instead of being searched again.
-    std::vector<std::size_t> depth(numbers_.size(), 0);
-    std::vector<char> onStack(numbers_.size(), 0);  // guards the no-loop precondition
-    std::vector<Frame> stack;
-    for (Id start = 0; start < numbers_.size(); ++start) {
-        if (depth[start] != 0) {
-            continue;  // memoized
-        }
-        stack.push_back({start, 0});
-        onStack[start] = 1;
-        while (!stack.empty()) {
-            Frame& top = stack.back();
-            const std::vector<Id>& needs = requires_[top.course];
-            // Skip prerequisites whose depth is already known.
-            while (top.next < needs.size() && depth[needs[top.next]] != 0) {
-                ++top.next;
-            }
-            if (top.next < needs.size()) {
-                const Id need = needs[top.next];
-                if (onStack[need]) {
-                    // A loop would make this search run forever; the loader rejects loops
-                    // first, so reaching this line means a caller skipped that check.
-                    throw std::logic_error("chainDepths() needs a graph with no loop");
-                }
-                onStack[need] = 1;
-                stack.push_back({need, 0});  // compute this prerequisite first
-                continue;
-            }
-            // Every prerequisite is known: this course is one term after the deepest of them.
-            std::size_t deepest = 0;
-            for (const Id need : needs) {
-                deepest = std::max(deepest, depth[need]);
-            }
-            depth[top.course] = deepest + 1;
-            onStack[top.course] = 0;
-            stack.pop_back();
-        }
-    }
-    return depth;
+    return longestChains(requires_);
+}
+
+std::vector<std::size_t> PrerequisiteGraph::chainHeights() const {
+    return longestChains(unlocks_);
 }
 
 std::vector<PrerequisiteGraph::Id> PrerequisiteGraph::allPrerequisites(
