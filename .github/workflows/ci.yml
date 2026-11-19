@@ -1,0 +1,47 @@
+# ============================================================================
+# ci.yml: build and test on every push and pull request.
+# Programmer: Michael Soto
+# Date: November 18, 2026
+# Version: 2.0.0
+#
+# Intent: no change reaches main unless it builds without warnings on two compilers and
+# every test passes, including under AddressSanitizer and UBSan.
+#
+# Decision: two jobs. Windows builds with MSVC, the compiler the advisors' machines use.
+# Ubuntu builds with GCC and the sanitizers on, which catch memory and undefined-behavior
+# mistakes that a passing test on one compiler can hide. The Windows job lets CMake pick
+# the installed Visual Studio, so a runner image update does not break the generator name.
+# ============================================================================
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-msvc:
+    name: Windows, MSVC
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -A x64
+      - name: Build (warnings are errors)
+        run: cmake --build build --config Debug --parallel
+      - name: Test
+        run: ctest --test-dir build -C Debug --output-on-failure
+
+  linux-gcc-sanitizers:
+    name: Ubuntu, GCC with AddressSanitizer and UBSan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake --preset gcc-sanitize
+      - name: Build (warnings are errors)
+        run: cmake --build --preset gcc-sanitize --parallel
+      - name: Test
+        run: ctest --preset gcc-sanitize
