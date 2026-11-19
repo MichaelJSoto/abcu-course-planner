@@ -2,7 +2,7 @@
 // test_menu.cpp
 // Programmer: Michael Soto
 // Date: November 18, 2026
-// Version: 2.0.0
+// Version: 2.1.0
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 //
 // Intent:
@@ -78,7 +78,34 @@ TEST_CASE("the session ends cleanly when input runs out") {
 
 TEST_CASE("a file that cannot be opened is reported and nothing is loaded") {
     const std::string output = runSession("1\nmissing.csv\n2\n9\n");
-    CHECK(contains(output, "Error: could not open the file missing.csv."));
+    CHECK(contains(output, "Error: could not open the file \"missing.csv\"."));
     CHECK(contains(output, "The data could not be loaded."));
     CHECK(contains(output, "Please load the data first by choosing option 1."));
+}
+
+// ---- Added in 2.1.0 ------------------------------------------------------------
+
+TEST_CASE("a failed reload keeps the catalog in use (code review finding A8)") {
+    // The code review's demo: load the real catalog, then a bad file, then list the courses.
+    const std::string bad =
+        std::string(PLANNER_SOURCE_DIR) + "/tests/fixtures/code_review/3_duplicate.csv";
+    const std::string output = runSession("1\n\n1\n" + bad + "\n2\n9\n");
+    CHECK(
+        contains(output, "Error: line 3 repeats course number CSCI100, first defined on line 1."));
+    CHECK(contains(output, "The catalog already loaded is still in use (8 courses)."));
+    CHECK(contains(output, "MATH201, Discrete Mathematics"));  // option 2 still lists all 8
+    CHECK_FALSE(contains(output, "Please load the data first"));
+}
+
+TEST_CASE("typed text that is not a course number is refused without being echoed") {
+    const std::string output = runSession("1\n\n3\n\x1B[2Jcsci400\n9\n");
+    CHECK(contains(output, "That is not a course number."));
+    CHECK_FALSE(contains(output, "\x1B"));
+}
+
+TEST_CASE("an unsafe or long menu choice is not echoed") {
+    const std::string output = runSession("\x1B[31m7\nthis is a very long answer\n9\n");
+    CHECK_FALSE(contains(output, "\x1B"));
+    CHECK(contains(output, "That is not a valid option."));
+    CHECK_FALSE(contains(output, "this is a very long answer is not"));
 }
