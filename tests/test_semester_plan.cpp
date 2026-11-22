@@ -1,8 +1,8 @@
 // ============================================================================
 // test_semester_plan.cpp
 // Programmer: Michael Soto
-// Date: November 18, 2026
-// Version: 2.3.0
+// Date: November 22, 2026
+// Version: 2.4.2
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 //
 // Intent:
@@ -35,6 +35,7 @@ using Id = PrerequisiteGraph::Id;
 
 namespace {
 
+// The real ABCU catalog, loaded once and shared by every test in this file.
 const planner::Catalog& abcu() {
     static const planner::LoadResult result =
         planner::loadCatalogFile(std::string(PLANNER_SOURCE_DIR) + "/data/abcu_catalog.csv");
@@ -42,6 +43,7 @@ const planner::Catalog& abcu() {
     return *result.catalog;
 }
 
+// A plan's terms as course numbers, so expected plans can be written out by hand.
 std::vector<std::vector<std::string>> termNumbers(const PrerequisiteGraph& graph,
                                                   const SemesterPlan& plan) {
     std::vector<std::vector<std::string>> result;
@@ -55,6 +57,7 @@ std::vector<std::vector<std::string>> termNumbers(const PrerequisiteGraph& graph
     return result;
 }
 
+// Course number for random course i (RA000, RA001, ...), sorted in creation order.
 std::string randomNumber(std::size_t i) {
     return "RA" + std::string(i < 10 ? "00" : "0") + std::to_string(i);
 }
@@ -101,6 +104,7 @@ bool isValidPlan(const PrerequisiteGraph& graph, const SemesterPlan& plan, std::
 
 }  // namespace
 
+// Worked by hand first: the longest chain is 6 courses, so 6 terms is provably the minimum.
 TEST_CASE("the ABCU plan at 3 per term takes 6 terms, the shortest possible (finding A2)") {
     const PrerequisiteGraph& graph = abcu().graph();
     const SemesterPlan plan = planner::planSemesters(graph, 3);
@@ -118,6 +122,7 @@ TEST_CASE("the ABCU plan at 3 per term takes 6 terms, the shortest possible (fin
     CHECK(isValidPlan(graph, plan, 3));
 }
 
+// Here the course count, not the chain, sets the bound: 8 courses at 1 per term.
 TEST_CASE("one course per term takes all 8 terms") {
     const SemesterPlan plan = planner::planSemesters(abcu().graph(), 1);
     CHECK(plan.terms.size() == 8);
@@ -125,6 +130,7 @@ TEST_CASE("one course per term takes all 8 terms") {
     CHECK(plan.provablyShortest());
 }
 
+// Only the 5 courses left are planned, and the bound drops to match.
 TEST_CASE("completed courses count their prerequisites as done") {
     const PrerequisiteGraph& graph = abcu().graph();
     const SemesterPlan plan = planner::planSemesters(graph, 3, {*graph.idOf("CSCI200")});
@@ -142,6 +148,7 @@ TEST_CASE("completed courses count their prerequisites as done") {
     CHECK(isValidPlan(graph, plan, 3));
 }
 
+// Edge case: an empty plan with a bound of 0, not a crash or an empty term.
 TEST_CASE("a student who finished everything has nothing left to plan") {
     const PrerequisiteGraph& graph = abcu().graph();
     const SemesterPlan plan =
@@ -152,6 +159,7 @@ TEST_CASE("a student who finished everything has nothing left to plan") {
     CHECK(plan.lowerBound == 0);
 }
 
+// A limit of 0 would never finish, and a looped graph has no valid plan, so both throw.
 TEST_CASE("bad input to the planner is refused") {
     CHECK_THROWS_AS(planner::planSemesters(abcu().graph(), 0), std::invalid_argument);
     CourseTree loop;
@@ -166,6 +174,8 @@ TEST_CASE("bad input to the planner is refused") {
     CHECK_THROWS_AS(planner::planSemesters(PrerequisiteGraph(loop), 2), std::logic_error);
 }
 
+// The exact search is the yardstick for the greedy planner, so it is checked first; it
+// refuses 17 courses because its cost doubles with every course.
 TEST_CASE("the exact search agrees with the hand-worked ABCU answers") {
     const PrerequisiteGraph& graph = abcu().graph();
     CHECK(planner::exactShortestPlanLength(graph, 3) == 6);
@@ -175,6 +185,8 @@ TEST_CASE("the exact search agrees with the hand-worked ABCU answers") {
                     std::invalid_argument);
 }
 
+// Checks the inequalities that must always hold instead of claiming the greedy plan is
+// always optimal, which it is not. Fixed seed, so any failure repeats.
 TEST_CASE("on 600 random catalogs every plan is valid and exact <= greedy, bound <= exact") {
     std::mt19937 random(499);
     int matched = 0;
@@ -213,6 +225,7 @@ PrerequisiteGraph graphOf(
 
 }  // namespace
 
+// The case that led to the MostUnlocks tie-break rule (165 losses down to 48 of 216,000).
 TEST_CASE("breaking ties by unlocks wins a term that breaking ties by number loses") {
     // Found by a random search over small catalogs. RA000, RA001 and RA002 all have chains of
     // two, but RA002 unlocks three courses. Taking it first fits everything in three terms.
@@ -231,6 +244,7 @@ TEST_CASE("breaking ties by unlocks wins a term that breaking ties by number los
     CHECK(byUnlocks.provablyShortest());
 }
 
+// Honest reporting: when the plan may not be shortest, the planner does not claim it is.
 TEST_CASE("an 8-course catalog where the greedy plan still loses a term, and says so") {
     // The smallest such catalog the random search found for the default rule: the plan takes
     // 5 terms, the best plan 4, and the lower bound of 4 means the plan cannot claim to be

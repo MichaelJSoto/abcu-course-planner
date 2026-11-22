@@ -1,8 +1,8 @@
 // ============================================================================
 // structures.cpp
 // Programmer: Michael Soto
-// Date: November 18, 2026
-// Version: 2.4.0
+// Date: November 22, 2026
+// Version: 2.4.2
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 //
 // Intent:
@@ -37,6 +37,7 @@ using planner::Course;
 
 namespace {
 
+// Each measurement is the median of this many timed runs, so one slow run cannot skew it.
 constexpr int kRuns = 7;
 constexpr std::size_t kExtra = 1000;  // courses inserted one at a time into a loaded catalog
 
@@ -47,12 +48,16 @@ void report(const char* structure, const char* operation, std::size_t courses, d
                 nanoseconds / static_cast<double>(operations));
 }
 
+// Sort order for the sorted-vector catalog: by course number, the same order the tree keeps.
 bool byNumber(const Course& a, const Course& b) {
     return a.number < b.number;
 }
 
 }  // namespace
 
+// Times load, lookup, sorted listing and single inserts for four structures (the AVL tree,
+// std::map, std::unordered_map and a sorted std::vector) at 1,000 to 100,000 courses.
+// This is the measurement Project One never made: it tests the tree choice with numbers.
 int main() {
     std::printf("# Data structure benchmark. %s, %s build, median of %d runs after a warm-up.\n",
                 bench::compilerName().c_str(), bench::buildType(), kRuns);

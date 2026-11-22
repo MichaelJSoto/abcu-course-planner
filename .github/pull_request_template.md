@@ -26,4 +26,5 @@ touches no input.
 ## Checklist
 
 - [ ] Every new file has the header (programmer, date, version, intent, decision)
+- [ ] Every new function and test case has a comment directly above it
 - [ ] README and CHANGELOG are updated if behavior changed

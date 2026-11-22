@@ -1,8 +1,8 @@
 // ============================================================================
 // main.cpp
 // Programmer: Michael Soto
-// Date: November 18, 2026
-// Version: 2.0.0
+// Date: November 22, 2026
+// Version: 2.4.2
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 // Origin: main in ProjectTwo.cpp (CS 300 Project Two, June 2026).
 //
@@ -25,6 +25,7 @@
 
 namespace {
 
+// Printed for --help, and for any argument the program does not understand.
 constexpr std::string_view kUsage =
     "Usage: abcu_planner [catalog.csv]\n"
     "  catalog.csv   the catalog that menu option 1 loads when you press Enter\n"
@@ -44,6 +45,9 @@ std::string findDefaultCatalog() {
 
 }  // namespace
 
+// Entry point. Takes one optional argument, the catalog file that option 1 loads by
+// default (finding A4: CS 300 hard-coded the file name), plus --help and --version.
+// Returns 2 for a usage error, the usual exit code for a bad command line.
 int main(int argc, char* argv[]) {
     if (argc > 2) {
         std::cerr << kUsage;

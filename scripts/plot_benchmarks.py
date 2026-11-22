@@ -1,8 +1,8 @@
 """Draw the benchmark charts in docs/images from the CSV files in docs/evidence.
 
 Programmer: Michael Soto
-Date: November 18, 2026
-Version: 2.4.0
+Date: November 22, 2026
+Version: 2.4.2
 Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 
 Intent:
@@ -122,6 +122,11 @@ def label_line_ends(ax, ends, theme):
 
 
 def draw_structures(mode):
+    """Four panels, one per operation, each with a line per data structure.
+
+    Reads benchmark_structures.csv and saves benchmark-structures-<mode>.png, where mode
+    is "light" or "dark".
+    """
     theme = THEMES[mode]
     rows = read_rows("benchmark_structures.csv")
     fig, axes = plt.subplots(2, 2, figsize=(10, 7.2), facecolor=theme["surface"])
@@ -150,6 +155,11 @@ def draw_structures(mode):
 
 
 def draw_graph(mode):
+    """One panel with a line per graph algorithm: time per unit of its Big-O work.
+
+    A line that stays flat as the catalog grows means the Big-O claim holds. Reads
+    benchmark_graph.csv and saves benchmark-graph-<mode>.png.
+    """
     theme = THEMES[mode]
     rows = read_rows("benchmark_graph.csv")
     fig, ax = plt.subplots(figsize=(8, 4.6), facecolor=theme["surface"])
@@ -175,6 +185,7 @@ def draw_graph(mode):
 
 
 def main():
+    """Draw both charts in both themes into docs/images."""
     IMAGES.mkdir(parents=True, exist_ok=True)
     for mode in THEMES:
         draw_structures(mode)

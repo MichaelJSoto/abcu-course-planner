@@ -1,8 +1,8 @@
 // ============================================================================
 // text.cpp
 // Programmer: Michael Soto
-// Date: November 18, 2026
-// Version: 2.1.0
+// Date: November 22, 2026
+// Version: 2.4.2
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 // Origin: the trim and toUpper helpers in ProjectTwo.cpp (CS 300 Project Two, June 2026).
 //
@@ -25,6 +25,8 @@
 
 namespace planner {
 
+// Removes spaces, tabs and line breaks from both ends. '\r' is included so a Windows line
+// ending never leaves a stray character on the last field, as the CS 300 trim explained.
 std::string trim(std::string_view text) {
     constexpr std::string_view whitespace = " \t\r\n";
     const std::size_t start = text.find_first_not_of(whitespace);
@@ -35,6 +37,8 @@ std::string trim(std::string_view text) {
     return std::string(text.substr(start, end - start + 1));
 }
 
+// Uppercase copy of the text, so "csci400" typed at the menu still finds CSCI400. The
+// cast to unsigned char matters: toupper on a negative char (any UTF-8 byte) is undefined.
 std::string toUpper(std::string_view text) {
     std::string result(text);
     std::transform(result.begin(), result.end(), result.begin(),
@@ -42,6 +46,9 @@ std::string toUpper(std::string_view text) {
     return result;
 }
 
+// Allowlist check for a course number: 2 to 4 uppercase letters, then exactly 3 digits.
+// Anything else is refused rather than cleaned up, following the OWASP advice to accept
+// only known-good input.
 bool isCourseNumber(std::string_view text) {
     if (text.size() < 5 || text.size() > 7) {
         return false;
@@ -57,6 +64,9 @@ bool isCourseNumber(std::string_view text) {
     return true;
 }
 
+// Says why a title is unsafe to print, or returns nothing when it is safe. It decodes the
+// UTF-8 itself instead of trusting it, because CWE-150 escape codes can hide inside
+// malformed or overlong sequences that a byte-by-byte check would miss.
 std::optional<std::string> describeUnsafeText(std::string_view text) {
     const std::string notUtf8 = "is not valid UTF-8 text";
     const std::string control = "contains a control character";

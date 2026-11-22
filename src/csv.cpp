@@ -1,8 +1,8 @@
 // ============================================================================
 // csv.cpp
 // Programmer: Michael Soto
-// Date: November 18, 2026
-// Version: 2.0.0
+// Date: November 22, 2026
+// Version: 2.4.2
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 // Origin: replaces splitOnComma in ProjectTwo.cpp (CS 300 Project Two, June 2026).
 //
@@ -31,14 +31,21 @@ enum class State {
     AfterQuote,  // just read the closing quote; only spaces, a comma or a line break may follow
 };
 
+// The three bytes Excel puts at the start of a UTF-8 file.
 constexpr std::string_view kByteOrderMark = "\xEF\xBB\xBF";
 
+// Spaces and tabs around a field are padding, not data, unless the field is quoted.
 bool isBlank(char ch) {
     return ch == ' ' || ch == '\t';
 }
 
 }  // namespace
 
+// Splits CSV text into records with a four-state machine (see State above), one byte at
+// a time, O(n). Finding A9: CS 300 split on every comma, so a quoted title such as
+// "Software Design, Testing, and Security" became fake prerequisites. Here a comma inside
+// quotes is data. Any malformed quoting stops the parse with its line number instead of
+// guessing what was meant.
 CsvResult parseCsv(std::string_view text, const CsvLimits& limits) {
     CsvResult result;
     std::size_t pos = 0;
@@ -66,6 +73,7 @@ CsvResult parseCsv(std::string_view text, const CsvLimits& limits) {
         heldSpace.clear();
         return fields.size() <= limits.maxFields;
     };
+    // Ends the current record; a line with nothing on it is skipped, not kept as a course.
     auto finishRecord = [&]() {
         const bool emptyLine = fields.size() == 1 && fields.front().empty();
         if (!emptyLine) {
@@ -77,6 +85,7 @@ CsvResult parseCsv(std::string_view text, const CsvLimits& limits) {
     const std::string tooManyFields =
         "has more than " + std::to_string(limits.maxFields) + " values";
 
+    // One pass over the text. Each case below handles one state; 'width' is 2 only for CRLF.
     while (pos < text.size()) {
         const char ch = text[pos];
         const bool isLineBreak = ch == '\n' || ch == '\r';
