@@ -1,8 +1,8 @@
 // ============================================================================
 // catalog.cpp
 // Programmer: Michael Soto
-// Date: November 18, 2026
-// Version: 2.2.0
+// Date: November 22, 2026
+// Version: 2.4.2
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 // Origin: loadCourses and validatePrerequisites in ProjectTwo.cpp (CS 300 Project Two).
 //
@@ -52,10 +52,14 @@ std::string showValue(const std::string& value, std::size_t maxLength = 24) {
 // Collects the problems found on one line and turns them into LoadIssues.
 class LineChecker {
 public:
+    // Remembers how many errors existed before this line, so passed() can tell whether
+    // this line added any without keeping a separate flag.
     LineChecker(std::size_t line, std::vector<LoadIssue>& errors)
         : line_(line), errors_(errors), before_(errors.size()) {}
 
+    // Records one problem. The line number is added here, so callers write only the message.
     void fail(std::string message) { errors_.push_back({line_, std::move(message)}); }
+    // Only errors added since this line began count; problems from earlier lines do not.
     bool passed() const { return errors_.size() == before_; }
 
 private:
@@ -124,6 +128,8 @@ bool readCourse(const CsvRecord& record, const LoadLimits& limits, Course& cours
     return check.passed();
 }
 
+// Sort order for problems: by line number. Used with stable_sort, so problems on the same
+// line keep the order they were found in.
 bool byLine(const LoadIssue& a, const LoadIssue& b) {
     return a.line < b.line;
 }
@@ -140,6 +146,10 @@ std::string describeLoop(const PrerequisiteGraph& graph,
 
 }  // namespace
 
+// Turns the text of a catalog file into a Catalog, or into a list of every problem found.
+// The steps run cheapest first: CSV structure, then each line, then cross-line checks
+// (repeated numbers and missing prerequisites), and the loop check last. Everything is
+// O(n log n) for n courses except the loop check, which is O(V + E).
 LoadResult parseCatalog(std::string_view text, std::string sourceName, const LoadLimits& limits) {
     LoadResult result;
     CsvLimits csvLimits;
@@ -218,6 +228,8 @@ LoadResult parseCatalog(std::string_view text, std::string sourceName, const Loa
     return result;
 }
 
+// Reads a catalog file from disk and hands its text to parseCatalog. The size is checked
+// before reading and again after, so a huge file is refused without filling memory.
 LoadResult loadCatalogFile(const std::string& path, const LoadLimits& limits) {
     LoadResult result;
     std::error_code error;

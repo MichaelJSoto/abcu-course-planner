@@ -1,8 +1,8 @@
 // ============================================================================
 // menu.cpp
 // Programmer: Michael Soto
-// Date: November 18, 2026
-// Version: 2.3.0
+// Date: November 22, 2026
+// Version: 2.4.2
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 // Origin: displayMenu, printCourseList, printCourse and main in ProjectTwo.cpp (CS 300).
 //
@@ -83,9 +83,13 @@ bool isEchoSafe(const std::string& text) {
 
 }  // namespace
 
+// The menu reads from and writes to the streams it is given instead of std::cin and
+// std::cout directly, so the tests can drive a whole session with string streams.
 Menu::Menu(std::istream& in, std::ostream& out, std::string defaultCatalog)
     : in_(in), out_(out), defaultCatalog_(std::move(defaultCatalog)) {}
 
+// Reads one whole line of input (the CS 300 getline choice). Returns false when input has
+// ended, so every caller can stop cleanly instead of looping on a dead stream.
 bool Menu::readLine(std::string& line) {
     return static_cast<bool>(std::getline(in_, line));
 }
@@ -103,6 +107,8 @@ void Menu::displayMenu() const {
          << "What would you like to do? ";
 }
 
+// The main loop: show the menu, read one choice, run that option, repeat until option 9
+// or the end of input. Menu choices are a named enum, not bare numbers (finding A4).
 void Menu::run() {
     out_ << "Welcome to the course planner.\n";
     std::string input;
@@ -118,6 +124,7 @@ void Menu::run() {
             out_ << (isEchoSafe(text) ? text : std::string("That")) << " is not a valid option.\n";
             continue;
         }
+        // Each option is its own function, so this switch only routes the choice.
         switch (*choice) {
             case MenuChoice::LoadCatalog:
                 loadCatalog();
@@ -191,9 +198,9 @@ void Menu::printCourseList() const {
         [this](const Course& course) { out_ << course.number << ", " << course.title << "\n"; });
 }
 
-// Option 3: print one course's title and each prerequisite's number and title. The lookup
-// ignores case because the input is uppercased before searching.
 // Asks for a course number and returns the course, or prints why not and returns nullptr.
+// The input is checked against the course-number pattern before any lookup, so a typed
+// escape sequence is never echoed back to the terminal.
 const Course* Menu::askForCourse(const char* prompt) {
     out_ << prompt;
     std::string input;
@@ -210,6 +217,9 @@ const Course* Menu::askForCourse(const char* prompt) {
     return course;
 }
 
+// Option 3: print one course's title and each prerequisite's number and title. The lookup
+// ignores case because the input is uppercased before searching, and each lookup is
+// O(log n) in the AVL tree.
 void Menu::printCourse() {
     if (!requireCatalog()) {
         return;
@@ -294,6 +304,8 @@ void Menu::buildSemesterPlan() {
 
     out_ << "Courses already completed, separated by commas (press Enter for none): ";
     readLine(input);
+    // Split the completed courses on commas by hand; each one must be a real course
+    // number in this catalog before the plan is built.
     std::vector<PrerequisiteGraph::Id> completed;
     std::string part;
     for (std::size_t start = 0; start <= input.size();) {
@@ -316,6 +328,7 @@ void Menu::buildSemesterPlan() {
         completed.push_back(*id);
     }
 
+    // Build the plan, then print what was counted as done, each term, and the bound check.
     const SemesterPlan plan = planSemesters(graph, perTerm, completed);
     if (!plan.alreadyDone.empty()) {
         out_ << "Counted as completed, with their prerequisites (" << plan.alreadyDone.size()

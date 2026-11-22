@@ -4,6 +4,29 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 Finding numbers (A1 to A12) refer to the Milestone One code review of the CS 300 original,
 which is kept unchanged in `original/`.
 
+## [2.4.2] - 2026-11-22
+
+Comments only; no behavior changes, and the 2.4.0 measurements still apply.
+
+The Milestone One and Milestone Two feedback both asked for good comments in the code. The
+headers were already documented, but about half of the function definitions in the `.cpp`
+files and 79 of 82 test cases had no comment directly above them, while the CS 300 original
+commented every function.
+
+### Added
+- A comment above every function definition in `src/`, `include/`, `bench/` and `tests/`:
+  what it does, why, and its Big-O cost where that matters.
+- A comment above every test case naming what it proves and the code review finding
+  (A1 to A12) or narrative claim it backs.
+- Docstrings for the remaining functions in `scripts/plot_benchmarks.py`.
+- A test, "every function and test case has a comment directly above it", in
+  `tests/test_headers.cpp`. It scans every project C++ file, so a new function without a
+  comment fails CI the same way a missing header does. 83 test cases.
+
+### Fixed
+- In `src/menu.cpp`, the comment for option 3 sat above the wrong function. It now sits
+  above `printCourse`.
+
 ## [2.4.1] - 2026-11-18
 
 Documentation only; no behavior changes, and the 2.4.0 measurements still apply.

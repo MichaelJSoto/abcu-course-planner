@@ -63,6 +63,11 @@ when a header is missing.
 comment the reasoning behind any step a reader might question (a rotation, a limit, an order of
 checks). Do not narrate what the next line obviously does.
 
+**Every function and test case has a comment directly above it**, in the `.cpp` files too: what
+it does and why, with its Big-O cost where that matters. For a test, name what it proves and
+the code review finding it covers. A test in `tests/test_headers.cpp` fails when one is
+missing.
+
 **Memory is owned, never managed by hand.** No raw `new` or `delete`. Use `std::unique_ptr`,
 standard containers and references.
 

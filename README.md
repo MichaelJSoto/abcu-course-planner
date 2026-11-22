@@ -141,7 +141,7 @@ Other presets: `msvc-release` (use for benchmarks), `msvc-asan` (AddressSanitize
 on Windows with MSVC and on Ubuntu with GCC and both sanitizers, with warnings as errors.
 
 The unit tests use [doctest](https://github.com/doctest/doctest) 2.5.3 (MIT license), kept as a
-single header in `third_party/doctest/`. There are 82 test cases, including a replay of the CS 300
+single header in `third_party/doctest/`. There are 83 test cases, including a replay of the CS 300
 sample session, all five bad input files from the code review, and 600 random catalogs checked
 against an exact search.
 

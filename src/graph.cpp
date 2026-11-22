@@ -1,8 +1,8 @@
 // ============================================================================
 // graph.cpp
 // Programmer: Michael Soto
-// Date: November 18, 2026
-// Version: 2.3.0
+// Date: November 22, 2026
+// Version: 2.4.2
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 //
 // Intent:
@@ -27,6 +27,8 @@ namespace planner {
 
 namespace {
 
+// The three colors of a depth-first search: White is not reached yet, Gray is on the current
+// path, and Black is finished. Reaching a Gray course again means the path has looped.
 enum class Color : std::uint8_t { White, Gray, Black };
 
 // One step of an iterative depth-first search: a course and how far through its
@@ -88,6 +90,9 @@ std::vector<std::size_t> longestChains(
 
 }  // namespace
 
+// Builds both adjacency lists from the tree in O(V + E): 'requires_' points from a course to
+// its prerequisites, and 'unlocks_' points the other way, so a search can run in either
+// direction without rebuilding anything.
 PrerequisiteGraph::PrerequisiteGraph(const CourseTree& courses) {
     // Vertices in course-number order: the in-order walk is already sorted, O(V).
     numbers_.reserve(courses.size());
@@ -115,6 +120,7 @@ PrerequisiteGraph::PrerequisiteGraph(const CourseTree& courses) {
     });
 }
 
+// Turns a course number into its vertex id with one hash lookup, O(1) expected.
 std::optional<PrerequisiteGraph::Id> PrerequisiteGraph::idOf(std::string_view number) const {
     const auto found = ids_.find(std::string(number));
     if (found == ids_.end()) {
@@ -123,6 +129,9 @@ std::optional<PrerequisiteGraph::Id> PrerequisiteGraph::idOf(std::string_view nu
     return found->second;
 }
 
+// Three-color depth-first search over every course, O(V + E). Finding A6: CS 300 loaded a
+// catalog where two courses required each other. This returns the loop course by course,
+// so the error message can name it instead of only saying a loop exists.
 std::optional<std::vector<PrerequisiteGraph::Id>> PrerequisiteGraph::findCycle() const {
     std::vector<Color> color(numbers_.size(), Color::White);
     std::vector<Frame> path;  // the gray courses, in the order the search reached them
@@ -163,14 +172,20 @@ std::optional<std::vector<PrerequisiteGraph::Id>> PrerequisiteGraph::findCycle()
     return std::nullopt;
 }
 
+// Longest prerequisite chain ending at each course (how many terms it takes to reach it).
 std::vector<std::size_t> PrerequisiteGraph::chainDepths() const {
     return longestChains(requires_);
 }
 
+// Longest chain of later courses waiting on each course; the semester planner schedules
+// the tallest first, because those courses decide how many terms are left.
 std::vector<std::size_t> PrerequisiteGraph::chainHeights() const {
     return longestChains(unlocks_);
 }
 
+// Every course that must come before 'course', each listed once (finding A1: CS 300 showed
+// only direct prerequisites). The 'seen' memo keeps this at O(V + E) plus the sort, where a
+// naive recursion would expand a shared prerequisite once for every path that reaches it.
 std::vector<PrerequisiteGraph::Id> PrerequisiteGraph::allPrerequisites(
     Id course, const std::vector<std::size_t>& depths) const {
     std::vector<char> seen(numbers_.size(), 0);  // the memo: a course is expanded only once
@@ -197,6 +212,8 @@ std::vector<PrerequisiteGraph::Id> PrerequisiteGraph::allPrerequisites(
     return found;
 }
 
+// The longest chain of prerequisites that ends at 'course', first course first. It walks
+// back one depth level at a time, so it costs O(chain length times prerequisites per course).
 std::vector<PrerequisiteGraph::Id> PrerequisiteGraph::longestChainTo(
     Id course, const std::vector<std::size_t>& depths) const {
     std::vector<Id> chain{course};

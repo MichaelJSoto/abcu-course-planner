@@ -1,8 +1,8 @@
 // ============================================================================
 // test_course_tree.cpp
 // Programmer: Michael Soto
-// Date: November 18, 2026
-// Version: 2.0.0
+// Date: November 22, 2026
+// Version: 2.4.2
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 //
 // Intent:
@@ -29,6 +29,7 @@ using planner::CourseTree;
 
 namespace {
 
+// A course with just a number and a title, which is all the tree needs for its tests.
 Course makeCourse(const std::string& number, const std::string& title = "Title") {
     Course course;
     course.number = number;
@@ -44,6 +45,7 @@ std::string numberFor(int value) {
 
 }  // namespace
 
+// Edge case: every operation, including the invariant check, must handle a null root.
 TEST_CASE("an empty tree finds nothing and has size and height zero") {
     const CourseTree tree;
     CHECK(tree.empty());
@@ -54,6 +56,8 @@ TEST_CASE("an empty tree finds nothing and has size and height zero") {
     CHECK(tree.checkInvariants());
 }
 
+// insert returns a pointer to the stored course, not to its argument; the loader keeps it
+// to name the first line when a number repeats.
 TEST_CASE("insert then find returns the stored course") {
     CourseTree tree;
     const auto [stored, inserted] = tree.insert(makeCourse("CSCI200", "Data Structures"));
@@ -66,6 +70,7 @@ TEST_CASE("insert then find returns the stored course") {
     CHECK(tree.find("CSCI201") == nullptr);
 }
 
+// The tree keeps the first course, so the loader can report the repeat (finding A7).
 TEST_CASE("a duplicate number leaves the tree unchanged and returns the first course") {
     CourseTree tree;
     tree.insert(makeCourse("CSCI100", "Introduction to Computer Science"));
@@ -76,6 +81,7 @@ TEST_CASE("a duplicate number leaves the tree unchanged and returns the first co
     CHECK(tree.size() == 1);
 }
 
+// Option 2 relies on this: the walk itself sorts the catalog in O(n).
 TEST_CASE("the in-order walk lists courses in alphanumeric order") {
     CourseTree tree;
     for (const char* number :
@@ -89,6 +95,7 @@ TEST_CASE("the in-order walk lists courses in alphanumeric order") {
     CHECK(tree.inOrder().size() == 8);
 }
 
+// The ABCU file arrives nearly sorted, the worst case for an unbalanced tree.
 TEST_CASE("sorted insertion stays balanced (a plain BST would become a list)") {
     CourseTree tree;
     const int count = 4096;
@@ -103,6 +110,7 @@ TEST_CASE("sorted insertion stays balanced (a plain BST would become a list)") {
     CHECK(tree.height() == 13);  // 4,096 = 2^12 keys inserted in order fill 13 levels
 }
 
+// std::map is a trusted reference: 2,000 random inserts must agree with it at every step.
 TEST_CASE("random insertions match std::map and keep every AVL rule after each insert") {
     std::mt19937 random(300);  // fixed seed: a failure repeats exactly
     std::uniform_int_distribution<int> pick(0, 4999);
@@ -131,6 +139,7 @@ TEST_CASE("random insertions match std::map and keep every AVL rule after each i
     }
 }
 
+// unique_ptr ownership means a move keeps the same nodes, so no course is copied.
 TEST_CASE("moving a tree hands over every course without copying") {
     CourseTree tree;
     tree.insert(makeCourse("CSCI100"));

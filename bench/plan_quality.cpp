@@ -1,8 +1,8 @@
 // ============================================================================
 // plan_quality.cpp
 // Programmer: Michael Soto
-// Date: November 18, 2026
-// Version: 2.3.0
+// Date: November 22, 2026
+// Version: 2.4.2
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 //
 // Intent:
@@ -29,6 +29,7 @@ using planner::PrerequisiteGraph;
 
 namespace {
 
+// Running totals for one tie-break rule across every random catalog.
 struct Tally {
     long optimal = 0;    // plans with exactly the fewest possible terms
     long lostTerm = 0;   // plans longer than the fewest possible
@@ -36,6 +37,7 @@ struct Tally {
     long certified = 0;  // plans whose lower bound proved them shortest
 };
 
+// Course number for random course i (RA000 to RA011).
 std::string number(std::size_t i) {
     return "RA" + std::string(i < 10 ? "00" : "0") + std::to_string(i);
 }
@@ -58,6 +60,7 @@ PrerequisiteGraph randomGraph(std::mt19937& random, std::size_t count, double ch
     return PrerequisiteGraph(tree);
 }
 
+// Adds one greedy plan to the tally, compared with 'best', the exact fewest terms.
 void record(Tally& tally, const planner::SemesterPlan& plan, std::size_t best) {
     const long gap = static_cast<long>(plan.terms.size()) - static_cast<long>(best);
     if (gap == 0) {
@@ -69,6 +72,7 @@ void record(Tally& tally, const planner::SemesterPlan& plan, std::size_t best) {
     tally.certified += plan.provablyShortest() ? 1 : 0;
 }
 
+// Writes one tally as a JSON object, the format of docs/evidence/plan_quality.json.
 void printTally(const char* name, const Tally& tally, bool last) {
     std::printf(
         "    \"%s\": {\"optimal\": %ld, \"lost_a_term\": %ld, \"max_extra_terms\": %ld, "
@@ -78,6 +82,9 @@ void printTally(const char* name, const Tally& tally, bool last) {
 
 }  // namespace
 
+// Runs both tie-break rules on 216,000 random catalogs (9 sizes x 4 link chances x 2
+// limits x 3,000 trials) and compares each plan with the exact search. The output is
+// saved as docs/evidence/plan_quality.json and explained in docs/BENCHMARKS.md.
 int main() {
     std::mt19937 random(2026);  // fixed seed: the same catalogs on every run
     Tally byNumber;

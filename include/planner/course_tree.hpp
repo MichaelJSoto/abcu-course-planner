@@ -1,8 +1,8 @@
 // ============================================================================
 // course_tree.hpp
 // Programmer: Michael Soto
-// Date: November 18, 2026
-// Version: 2.0.0
+// Date: November 22, 2026
+// Version: 2.4.2
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 // Origin: the CourseBST class in ProjectTwo.cpp (CS 300 Project Two, June 2026).
 //
@@ -84,6 +84,7 @@ private:
     // A node owns its course and its two subtrees. 'height' is the height of the subtree
     // rooted here; the balancing logic relies on it.
     struct Node {
+        // A new node is a leaf, so it starts with no children and a height of 1.
         explicit Node(Course c) : course(std::move(c)) {}
         Course course;
         std::unique_ptr<Node> left;
@@ -91,6 +92,9 @@ private:
         int height = 1;
     };
 
+    // Recursive in-order walk: left subtree, this node, right subtree. Recursion is safe
+    // here because AVL keeps the height below 1.44 log2(n + 2), under 25 levels even at
+    // 100,000 courses.
     template <typename Visit>
     static void visitInOrder(const Node* node, Visit& visit) {
         if (node == nullptr) {
@@ -101,6 +105,7 @@ private:
         visitInOrder(node->right.get(), visit);  // then larger numbers
     }
 
+    // Height of a subtree, where an empty subtree counts as 0, so callers need no null check.
     static int heightOf(const Node* node) noexcept { return node == nullptr ? 0 : node->height; }
     static int balanceFactor(const Node* node) noexcept;
     static void updateHeight(Node& node) noexcept;

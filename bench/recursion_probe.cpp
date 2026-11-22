@@ -1,8 +1,8 @@
 // ============================================================================
 // recursion_probe.cpp
 // Programmer: Michael Soto
-// Date: November 18, 2026
-// Version: 2.4.0
+// Date: November 22, 2026
+// Version: 2.4.2
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 //
 // Intent:
@@ -38,6 +38,9 @@ bool hasLoopFrom(int course) {
 
 }  // namespace
 
+// Builds a single chain of 'length' courses and runs the recursive search from its end.
+// scripts/run_benchmarks.ps1 calls it with longer and longer chains to find the length
+// where the call stack overflows, which is why the planner's searches use their own stack.
 int main(int argc, char* argv[]) {
     if (argc != 2) {
         std::fprintf(stderr, "Usage: recursion_probe <chain length>\n");

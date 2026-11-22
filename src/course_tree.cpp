@@ -1,8 +1,8 @@
 // ============================================================================
 // course_tree.cpp
 // Programmer: Michael Soto
-// Date: November 18, 2026
-// Version: 2.0.0
+// Date: November 22, 2026
+// Version: 2.4.2
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 // Origin: the CourseBST class in ProjectTwo.cpp (CS 300 Project Two, June 2026).
 //
@@ -106,6 +106,8 @@ std::unique_ptr<CourseTree::Node> CourseTree::insertNode(std::unique_ptr<Node> n
     return rebalance(std::move(node));
 }
 
+// Public insert: runs the recursive insertNode from the root and keeps the running count
+// that size() reads in O(1) (finding A3: CS 300 counted by copying the whole tree).
 std::pair<const Course*, bool> CourseTree::insert(Course course) {
     const Course* stored = nullptr;
     bool inserted = false;
@@ -116,6 +118,8 @@ std::pair<const Course*, bool> CourseTree::insert(Course course) {
     return {stored, inserted};
 }
 
+// Lookup walks one path from the root down. The tree stays balanced, so the path is
+// O(log n) long. A loop instead of recursion, because nothing needs to happen on the way back.
 const Course* CourseTree::find(std::string_view number) const {
     const Node* current = root_.get();
     while (current != nullptr) {
@@ -129,10 +133,13 @@ const Course* CourseTree::find(std::string_view number) const {
     return nullptr;
 }
 
+// The root's stored height is the height of the whole tree, so this is O(1).
 int CourseTree::height() const noexcept {
     return heightOf(root_.get());
 }
 
+// An in-order walk visits keys in sorted order, which is why CS 300 chose a tree: the
+// sorted course list costs O(n) with no sort step. reserve() avoids regrowing the vector.
 std::vector<const Course*> CourseTree::inOrder() const {
     std::vector<const Course*> courses;
     courses.reserve(size_);
@@ -140,6 +147,9 @@ std::vector<const Course*> CourseTree::inOrder() const {
     return courses;
 }
 
+// Test helper that proves the tree is a valid AVL tree after every change, in O(n). It
+// checks keys against bounds, not only against children, because a node can sit on the
+// correct side of its parent and still be on the wrong side of a grandparent.
 bool CourseTree::checkInvariants() const {
     // Walk the tree with an explicit stack, checking each node against the key bounds its
     // ancestors impose and against its children's stored heights.

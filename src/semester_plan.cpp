@@ -1,8 +1,8 @@
 // ============================================================================
 // semester_plan.cpp
 // Programmer: Michael Soto
-// Date: November 18, 2026
-// Version: 2.3.0
+// Date: November 22, 2026
+// Version: 2.4.2
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 //
 // Intent:
@@ -44,6 +44,8 @@ void markDoneWithPrerequisites(const PrerequisiteGraph& graph, Id course, std::v
     }
 }
 
+// Number of 1 bits in a set of courses. Each pass clears the lowest 1 bit, so the loop
+// runs once per course in the set (Kernighan's method).
 int countBits(std::uint32_t bits) {
     int count = 0;
     for (; bits != 0; bits &= bits - 1) {
@@ -54,6 +56,10 @@ int countBits(std::uint32_t bits) {
 
 }  // namespace
 
+// Greedy semester planner: Kahn's topological sort with a priority queue, O(V log V + E).
+// Each term takes up to 'maxPerTerm' ready courses, tallest chain first, in the family of
+// Hu's level schedule. Finding the fewest terms exactly is NP-complete (Ullman, 1975), so
+// the plan also carries a lower bound that tells the advisor when it is provably shortest.
 SemesterPlan planSemesters(const PrerequisiteGraph& graph, std::size_t maxPerTerm,
                            const std::vector<Id>& completed, TieBreak tieBreak) {
     if (maxPerTerm == 0) {
@@ -144,6 +150,9 @@ SemesterPlan planSemesters(const PrerequisiteGraph& graph, std::size_t maxPerTer
     return plan;
 }
 
+// The true fewest number of terms, found by breadth-first search over every set of
+// finished courses. It is O(2^V), so it is limited to 16 courses and used only by the
+// tests and the plan_quality benchmark to measure how often the greedy plan is optimal.
 std::size_t exactShortestPlanLength(const PrerequisiteGraph& graph, std::size_t maxPerTerm) {
     const std::size_t count = graph.courseCount();
     if (count > 16) {
