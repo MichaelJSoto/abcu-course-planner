@@ -1,8 +1,8 @@
 // ============================================================================
 // course_tree.cpp
 // Programmer: Michael Soto
-// Date: November 22, 2026
-// Version: 2.4.2
+// Date: December 1, 2026
+// Version: 2.4.3
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 // Origin: the CourseBST class in ProjectTwo.cpp (CS 300 Project Two, June 2026).
 //
@@ -52,7 +52,9 @@ std::unique_ptr<CourseTree::Node> CourseTree::rotateRight(std::unique_ptr<Node> 
     return x;
 }
 
-// Left rotation around x (fixes a right-heavy subtree). Mirror of the above.
+// Left rotation around x (fixes a right-heavy subtree), the mirror image of rotateRight:
+// x's right child y becomes the subtree root, x becomes y's left child, and y's old left
+// subtree T2 moves under x. Returns the new subtree root.
 std::unique_ptr<CourseTree::Node> CourseTree::rotateLeft(std::unique_ptr<Node> x) {
     std::unique_ptr<Node> y = std::move(x->right);
     x->right = std::move(y->left);  // T2 moves under x

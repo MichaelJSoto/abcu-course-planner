@@ -1,8 +1,8 @@
 // ============================================================================
 // course_tree.hpp
 // Programmer: Michael Soto
-// Date: November 22, 2026
-// Version: 2.4.2
+// Date: December 1, 2026
+// Version: 2.4.3
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 // Origin: the CourseBST class in ProjectTwo.cpp (CS 300 Project Two, June 2026).
 //
@@ -64,7 +64,7 @@ public:
     /// True when the tree holds no courses.
     bool empty() const noexcept { return size_ == 0; }
 
-    /// Height of the tree in nodes (0 when empty). AVL keeps this below 1.45 log2(n + 2).
+    /// Height of the tree in nodes (0 when empty). AVL keeps this below 1.4405 log2(n + 2).
     int height() const noexcept;
 
     /// Calls visit(course) for every course in ascending course-number order: O(n).
@@ -93,7 +93,7 @@ private:
     };
 
     // Recursive in-order walk: left subtree, this node, right subtree. Recursion is safe
-    // here because AVL keeps the height below 1.44 log2(n + 2), under 25 levels even at
+    // here because AVL keeps the height below 1.4405 log2(n + 2), under 25 levels even at
     // 100,000 courses.
     template <typename Visit>
     static void visitInOrder(const Node* node, Visit& visit) {

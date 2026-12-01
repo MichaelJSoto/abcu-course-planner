@@ -1,8 +1,8 @@
 // ============================================================================
 // graph.hpp
 // Programmer: Michael Soto
-// Date: November 18, 2026
-// Version: 2.3.0
+// Date: December 1, 2026
+// Version: 2.4.3
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 //
 // Intent:
@@ -38,7 +38,8 @@ public:
     /// Vertex number of a course: its position in course-number order.
     using Id = std::size_t;
 
-    /// An empty graph.
+    /// An empty graph, with no courses and no links. It lets a caller declare a graph and
+    /// assign the built one later, as the graph benchmark does when it times the build.
     PrerequisiteGraph() = default;
 
     /// Builds both adjacency lists from the tree in O(V + E) expected time. A prerequisite
@@ -54,7 +55,8 @@ public:
     /// The vertex for a course number, in O(1) expected time; nullopt if absent.
     std::optional<Id> idOf(std::string_view number) const;
 
-    /// The course number of a vertex.
+    /// The course number of a vertex. This accessor and the two below check the id and throw
+    /// std::out_of_range for one outside the graph instead of reading past the end.
     const std::string& numberOf(Id id) const { return numbers_.at(id); }
 
     /// Courses this course requires directly, in the order the file listed them.
