@@ -1,8 +1,8 @@
 // ============================================================================
 // menu.hpp
 // Programmer: Michael Soto
-// Date: November 18, 2026
-// Version: 2.3.0
+// Date: December 1, 2026
+// Version: 2.4.3
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 // Origin: displayMenu, printCourseList, printCourse and main in ProjectTwo.cpp (CS 300).
 //
@@ -37,7 +37,9 @@ enum class MenuChoice {
     Exit = 9,
 };
 
-/// The interactive advising menu.
+/// The advisor's menu session. It holds the catalog in use and replaces it only after a new
+/// file loads with no errors, so a bad reload never costs the advisor the good catalog
+/// (finding A8).
 class Menu {
 public:
     /// in and out must outlive the menu; defaultCatalog is offered when the advisor presses

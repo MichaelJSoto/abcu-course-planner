@@ -1,8 +1,8 @@
 // ============================================================================
 // test_semester_plan.cpp
 // Programmer: Michael Soto
-// Date: November 22, 2026
-// Version: 2.4.2
+// Date: December 1, 2026
+// Version: 2.4.3
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 //
 // Intent:
@@ -209,7 +209,8 @@ TEST_CASE("on 600 random catalogs every plan is valid and exact <= greedy, bound
 
 namespace {
 
-// Builds a graph from (number, prerequisites) pairs.
+// Builds a graph straight from (number, prerequisites) pairs, skipping the file loader, so
+// a test can write a small hand-made catalog inline. Each title is its course number.
 PrerequisiteGraph graphOf(
     const std::vector<std::pair<std::string, std::vector<std::string>>>& rows) {
     CourseTree tree;

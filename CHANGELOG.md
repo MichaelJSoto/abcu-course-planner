@@ -4,6 +4,24 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 Finding numbers (A1 to A12) refer to the Milestone One code review of the CS 300 original,
 which is kept unchanged in `original/`.
 
+## [2.4.3] - 2026-12-01
+
+Comments only; no behavior changes, and the 2.4.0 measurements still apply.
+
+The Milestone Three feedback asked for comments wherever they are useful to someone reading
+the code. A read-through of every comment above a function or test case found five that only
+restated a name or leaned on the code around them.
+
+### Changed
+- `Menu` says what the class is responsible for: the catalog in use, replaced only after a
+  clean load (A8).
+- `rotateLeft` describes its own rotation instead of saying "Mirror of the above."
+- `PrerequisiteGraph`: the default constructor says why it exists, and `numberOf` notes that
+  the id accessors throw `std::out_of_range` for an id outside the graph.
+- The `graphOf` test helper says why tests build graphs without the file loader.
+- Both comments on the AVL height bound now give 1.4405 log2(n + 2), the figure the balance
+  test checks; one said 1.44 and the other 1.45.
+
 ## [2.4.2] - 2026-11-22
 
 Comments only; no behavior changes, and the 2.4.0 measurements still apply.
