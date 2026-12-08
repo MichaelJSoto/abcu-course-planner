@@ -2,7 +2,7 @@
 // catalog.cpp
 // Programmer: Michael Soto
 // Date: November 22, 2026
-// Version: 2.4.2
+// Version: 2.4.4
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 // Origin: loadCourses and validatePrerequisites in ProjectTwo.cpp (CS 300 Project Two).
 //
@@ -105,6 +105,7 @@ bool readCourse(const CsvRecord& record, const LoadLimits& limits, Course& cours
         if (prerequisite.empty()) {
             continue;
         }
+        // Each prerequisite must look like a course number and must not be the course itself.
         if (!isCourseNumber(prerequisite)) {
             check.fail("lists prerequisite " + showValue(prerequisite) +
                        ", which is not a course number");
@@ -114,6 +115,7 @@ bool readCourse(const CsvRecord& record, const LoadLimits& limits, Course& cours
             check.fail("lists " + course.number + " as its own prerequisite");
             continue;
         }
+        // A prerequisite listed twice is kept once, with a warning instead of an error.
         const auto& listed = course.prerequisites;
         if (std::find(listed.begin(), listed.end(), prerequisite) != listed.end()) {
             result.warnings.push_back(
@@ -122,6 +124,7 @@ bool readCourse(const CsvRecord& record, const LoadLimits& limits, Course& cours
         }
         course.prerequisites.push_back(std::move(prerequisite));
     }
+    // Too many prerequisites on one line is refused, so one row cannot bloat the graph.
     if (course.prerequisites.size() > limits.maxPrerequisites) {
         check.fail("lists more than " + std::to_string(limits.maxPrerequisites) + " prerequisites");
     }
@@ -137,6 +140,7 @@ bool byLine(const LoadIssue& a, const LoadIssue& b) {
 // "CSCI200 requires CSCI300, which requires CSCI200" for the loop {CSCI200, CSCI300, CSCI200}.
 std::string describeLoop(const PrerequisiteGraph& graph,
                          const std::vector<PrerequisiteGraph::Id>& loop) {
+    // The first link names both courses; each later link adds ", which requires X".
     std::string text = graph.numberOf(loop.front()) + " requires " + graph.numberOf(loop[1]);
     for (std::size_t i = 2; i < loop.size(); ++i) {
         text += ", which requires " + graph.numberOf(loop[i]);
@@ -151,6 +155,8 @@ std::string describeLoop(const PrerequisiteGraph& graph,
 // (repeated numbers and missing prerequisites), and the loop check last. Everything is
 // O(n log n) for n courses except the loop check, which is O(V + E).
 LoadResult parseCatalog(std::string_view text, std::string sourceName, const LoadLimits& limits) {
+    // Step 1: split the text into records. A CSV error stops everything, since no line is
+    // trustworthy after a broken quote.
     LoadResult result;
     CsvLimits csvLimits;
     csvLimits.maxRecordBytes = limits.maxRecordBytes;
@@ -161,20 +167,23 @@ LoadResult parseCatalog(std::string_view text, std::string sourceName, const Loa
         return result;
     }
 
+    // Step 2: check each record and insert the good ones into the AVL tree.
     CourseTree courses;
     // Numbers of courses that failed validation, so a later course that lists one of them
     // is not also reported as naming a course that is missing from the file.
     std::unordered_set<std::string> rejected;
     for (const CsvRecord& record : csv.records) {
         if (isBlankRecord(record)) {
-            continue;
+            continue;  // a line of only commas or spaces holds no course
         }
+        // Stop at the course limit, so a huge file cannot fill memory one course at a time.
         if (courses.size() == limits.maxCourses) {
             result.errors.push_back({record.line, "goes past the limit of " +
                                                       std::to_string(limits.maxCourses) +
                                                       " courses in one catalog"});
             break;
         }
+        // readCourse reports its own problems; a bad course is remembered and skipped.
         Course course;
         if (!readCourse(record, limits, course, result)) {
             if (isCourseNumber(course.number)) {
@@ -209,6 +218,7 @@ LoadResult parseCatalog(std::string_view text, std::string sourceName, const Loa
         result.errors.push_back({0, "the file has no courses"});
     }
 
+    // Step 3: report problems in file order, and refuse the file if there are any errors.
     std::stable_sort(result.errors.begin(), result.errors.end(), byLine);
     std::stable_sort(result.warnings.begin(), result.warnings.end(), byLine);
     if (!result.errors.empty()) {
@@ -224,6 +234,7 @@ LoadResult parseCatalog(std::string_view text, std::string sourceName, const Loa
                               ", so no student could finish these courses"});
         return result;
     }
+    // Step 4: every check passed, so the tree and its graph become the catalog.
     result.catalog.emplace(std::move(courses), std::move(graph), std::move(sourceName));
     return result;
 }
@@ -232,6 +243,7 @@ LoadResult parseCatalog(std::string_view text, std::string sourceName, const Loa
 // before reading and again after, so a huge file is refused without filling memory.
 LoadResult loadCatalogFile(const std::string& path, const LoadLimits& limits) {
     LoadResult result;
+    // The error_code forms never throw; a missing file or a folder is reported as unreadable.
     std::error_code error;
     if (!std::filesystem::is_regular_file(path, error)) {
         result.errors.push_back({0, "could not open the file " + showValue(path, 260)});
@@ -244,6 +256,7 @@ LoadResult loadCatalogFile(const std::string& path, const LoadLimits& limits) {
                                         std::to_string(limits.maxFileBytes) + " bytes"});
         return result;
     }
+    // Binary mode, so the parser sees the bytes exactly as written, line endings included.
     std::ifstream file(path, std::ios::binary);
     if (!file.is_open()) {
         result.errors.push_back({0, "could not open the file " + showValue(path, 260)});
@@ -258,6 +271,7 @@ LoadResult loadCatalogFile(const std::string& path, const LoadLimits& limits) {
             {0, "the file is over the limit of " + std::to_string(limits.maxFileBytes) + " bytes"});
         return result;
     }
+    // The text is in memory and within the limit; parse it.
     return parseCatalog(text, path, limits);
 }
 

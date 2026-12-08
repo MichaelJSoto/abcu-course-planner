@@ -2,7 +2,7 @@
 // structures.cpp
 // Programmer: Michael Soto
 // Date: November 22, 2026
-// Version: 2.4.2
+// Version: 2.4.4
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 //
 // Intent:
@@ -59,6 +59,7 @@ bool byNumber(const Course& a, const Course& b) {
 // std::map, std::unordered_map and a sorted std::vector) at 1,000 to 100,000 courses.
 // This is the measurement Project One never made: it tests the tree choice with numbers.
 int main() {
+    // Header lines start with '#', so the plotting script can skip them; then the CSV header.
     std::printf("# Data structure benchmark. %s, %s build, median of %d runs after a warm-up.\n",
                 bench::compilerName().c_str(), bench::buildType(), kRuns);
     std::printf(
@@ -66,7 +67,10 @@ int main() {
         kExtra);
     std::printf("structure,operation,courses,median_ms,ns_per_operation\n");
 
+    // Every structure is measured at each catalog size, from 1,000 to 100,000 courses.
     for (const std::size_t count : {1000, 2000, 5000, 10000, 20000, 50000, 100000}) {
+        // Make the courses, set the last kExtra aside for insert_one, and shuffle the lookup
+        // keys with a fixed seed so every structure searches in the same order.
         std::vector<Course> source = bench::makeCourses(count + kExtra, 300);
         const std::vector<Course> extra(source.end() - kExtra, source.end());  // not in the catalog
         source.resize(count);
@@ -81,6 +85,7 @@ int main() {
 
         // ---- AVL tree (CourseTree) ----
         planner::CourseTree tree;
+        // Load: insert every course into an empty tree; each insert rebalances as it goes.
         report("avl_tree", "load", count,
                bench::medianNanoseconds(
                    kRuns,
@@ -93,6 +98,7 @@ int main() {
                            tree.insert(std::move(course));
                    }),
                count);
+        // Lookup: find every course once, in shuffled order, O(log n) each.
         report("avl_tree", "lookup", count,
                bench::medianNanoseconds(
                    kRuns, [] {},
@@ -101,6 +107,7 @@ int main() {
                            bench::sink += tree.find(key)->line;
                    }),
                count);
+        // Sorted list: the in-order walk visits courses in number order with no sort.
         report("avl_tree", "sorted_list", count,
                bench::medianNanoseconds(
                    kRuns, [] {},
@@ -109,6 +116,7 @@ int main() {
                            [](const Course& course) { bench::sink += course.title.size(); });
                    }),
                count);
+        // Insert one: add new courses to a full tree; the setup rebuilds it outside the timer.
         report("avl_tree", "insert_one", count,
                bench::medianNanoseconds(
                    kRuns,
@@ -125,6 +133,7 @@ int main() {
 
         // ---- std::map (red-black tree) ----
         std::map<std::string, Course> ordered;
+        // Load: the same courses into std::map, keyed by course number.
         report("std_map", "load", count,
                bench::medianNanoseconds(
                    kRuns,
@@ -139,6 +148,7 @@ int main() {
                        }
                    }),
                count);
+        // Lookup: the same shuffled keys, O(log n) each.
         report("std_map", "lookup", count,
                bench::medianNanoseconds(
                    kRuns, [] {},
@@ -147,6 +157,7 @@ int main() {
                            bench::sink += ordered.find(key)->second.line;
                    }),
                count);
+        // Sorted list: std::map iterates in key order, like the tree's in-order walk.
         report("std_map", "sorted_list", count,
                bench::medianNanoseconds(
                    kRuns, [] {},
@@ -155,6 +166,7 @@ int main() {
                            bench::sink += entry.second.title.size();
                    }),
                count);
+        // Insert one: new courses into a full map.
         report("std_map", "insert_one", count,
                bench::medianNanoseconds(
                    kRuns,
@@ -171,6 +183,7 @@ int main() {
 
         // ---- std::unordered_map (hash table) ----
         std::unordered_map<std::string, Course> hashed;
+        // Load: the same courses into a hash table.
         report("std_unordered_map", "load", count,
                bench::medianNanoseconds(
                    kRuns,
@@ -185,6 +198,7 @@ int main() {
                        }
                    }),
                count);
+        // Lookup: O(1) on average, the hash table's strength.
         report("std_unordered_map", "lookup", count,
                bench::medianNanoseconds(
                    kRuns, [] {},
@@ -193,6 +207,7 @@ int main() {
                            bench::sink += hashed.find(key)->second.line;
                    }),
                count);
+        // Sorted list: the hash table's weakness, since it has to sort first.
         report("std_unordered_map", "sorted_list", count,
                bench::medianNanoseconds(
                    kRuns, [] {},
@@ -209,6 +224,7 @@ int main() {
                            bench::sink += course->title.size();
                    }),
                count);
+        // Insert one: new courses into a full hash table.
         report("std_unordered_map", "insert_one", count,
                bench::medianNanoseconds(
                    kRuns,
@@ -225,6 +241,7 @@ int main() {
 
         // ---- Sorted std::vector with binary search ----
         std::vector<Course> sorted;
+        // Load: append every course, then sort once, O(n log n).
         report("sorted_vector", "load", count,
                bench::medianNanoseconds(
                    kRuns,
@@ -239,6 +256,7 @@ int main() {
                        std::sort(sorted.begin(), sorted.end(), byNumber);
                    }),
                count);
+        // Lookup: binary search with lower_bound, O(log n) each.
         report("sorted_vector", "lookup", count,
                bench::medianNanoseconds(
                    kRuns, [] {},
@@ -253,6 +271,7 @@ int main() {
                        }
                    }),
                count);
+        // Sorted list: the vector is already in order, so this is a plain loop.
         report("sorted_vector", "sorted_list", count,
                bench::medianNanoseconds(
                    kRuns, [] {},
@@ -261,6 +280,7 @@ int main() {
                            bench::sink += course.title.size();
                    }),
                count);
+        // Insert one: the vector's weakness, since each insert shifts later courses.
         report("sorted_vector", "insert_one", count,
                bench::medianNanoseconds(
                    kRuns,

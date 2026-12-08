@@ -2,7 +2,7 @@
 // csv.cpp
 // Programmer: Michael Soto
 // Date: November 22, 2026
-// Version: 2.4.2
+// Version: 2.4.4
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 // Origin: replaces splitOnComma in ProjectTwo.cpp (CS 300 Project Two, June 2026).
 //
@@ -62,6 +62,7 @@ CsvResult parseCsv(std::string_view text, const CsvLimits& limits) {
     std::size_t quoteLine = 1;   // line of the opening quote, for an unclosed-quote message
     std::size_t recordBytes = 0;
 
+    // Records the first problem, with its line number, and returns the result as it stands.
     auto fail = [&](std::size_t at, std::string message) {
         result.error = CsvIssue{at, std::move(message)};
         return result;
@@ -82,6 +83,7 @@ CsvResult parseCsv(std::string_view text, const CsvLimits& limits) {
         fields.clear();
         recordBytes = 0;
     };
+    // Built once, because every place a field ends can report it.
     const std::string tooManyFields =
         "has more than " + std::to_string(limits.maxFields) + " values";
 
@@ -93,6 +95,7 @@ CsvResult parseCsv(std::string_view text, const CsvLimits& limits) {
         const std::size_t width =
             (ch == '\r' && pos + 1 < text.size() && text[pos + 1] == '\n') ? 2 : 1;
 
+        // Count the bytes in this record, so one endless line cannot exhaust memory.
         recordBytes += width;
         if (recordBytes > limits.maxRecordBytes) {
             return fail(recordLine,
@@ -100,23 +103,27 @@ CsvResult parseCsv(std::string_view text, const CsvLimits& limits) {
         }
 
         switch (state) {
+            // A new field: its first byte decides which kind of field it is.
             case State::FieldStart:
                 if (ch == '"') {
                     heldSpace.clear();  // spaces before an opening quote are not data
                     quoteLine = line;
                     state = State::Quoted;
                 } else if (isBlank(ch)) {
-                    heldSpace += ch;
+                    heldSpace += ch;  // hold leading spaces until we know whether they are data
                 } else if (ch == ',') {
+                    // An empty (or all-space) field, then the next field starts.
                     field = heldSpace;
                     if (!finishField()) return fail(recordLine, tooManyFields);
                 } else if (isLineBreak) {
+                    // An empty last field, then the record ends and the next line begins.
                     field = heldSpace;
                     if (!finishField()) return fail(recordLine, tooManyFields);
                     finishRecord();
                     ++line;
                     recordLine = line;
                 } else {
+                    // Any other byte starts an unquoted field; the held spaces become part of it.
                     field = heldSpace;
                     heldSpace.clear();
                     field += ch;
@@ -124,6 +131,7 @@ CsvResult parseCsv(std::string_view text, const CsvLimits& limits) {
                 }
                 break;
 
+            // Inside an unquoted field: a comma or line break ends it, and a quote is an error.
             case State::Unquoted:
                 if (ch == ',') {
                     if (!finishField()) return fail(recordLine, tooManyFields);
@@ -141,22 +149,24 @@ CsvResult parseCsv(std::string_view text, const CsvLimits& limits) {
                 }
                 break;
 
+            // Inside a quoted field: everything is data until a quote that is not doubled.
             case State::Quoted:
                 if (ch == '"') {
                     if (pos + 1 < text.size() && text[pos + 1] == '"') {
                         field += '"';  // a doubled quote is one literal quote
                         ++pos;         // skip the second quote; the loop skips the first
                     } else {
-                        state = State::AfterQuote;
+                        state = State::AfterQuote;  // a single quote closes the field
                     }
                 } else {
                     field.append(text.substr(pos, width));  // commas and line breaks are data here
                     if (isLineBreak) {
-                        ++line;
+                        ++line;  // keep line numbers right for any later error message
                     }
                 }
                 break;
 
+            // After a closing quote: only a comma, a line break or trailing spaces may follow.
             case State::AfterQuote:
                 if (ch == ',') {
                     if (!finishField()) return fail(recordLine, tooManyFields);
@@ -172,6 +182,7 @@ CsvResult parseCsv(std::string_view text, const CsvLimits& limits) {
                 }
                 break;
         }
+        // Step past this byte, or past both bytes of a CRLF.
         pos += width;
     }
 
@@ -179,6 +190,7 @@ CsvResult parseCsv(std::string_view text, const CsvLimits& limits) {
     if (state == State::Quoted) {
         return fail(quoteLine, "opens a quote that is never closed");
     }
+    // A file that does not end with a line break still has its last record to finish.
     const bool nothingPending = state == State::FieldStart && fields.empty() && heldSpace.empty();
     if (!nothingPending) {
         if (state == State::FieldStart) {

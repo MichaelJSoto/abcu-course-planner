@@ -2,7 +2,7 @@
 // test_headers.cpp
 // Programmer: Michael Soto
 // Date: November 22, 2026
-// Version: 2.4.2
+// Version: 2.4.4
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 //
 // Intent:
@@ -205,6 +205,7 @@ CommentScan scanForMissingComments(const std::string& source) {
         return std::find(scopes.begin(), scopes.end(), Scope::Body) == scopes.end();
     };
 
+    // Read the file line by line, with comments and string contents removed first.
     for (std::size_t index = 0; index < lines.size(); ++index) {
         const std::string code = codeOnly(lines[index], inBlockComment);
         const std::string text = trimmed(code);
@@ -217,12 +218,15 @@ CommentScan scanForMissingComments(const std::string& source) {
                 continue;
             }
         }
+        // Then character by character: braces open and close scopes, and any other text
+        // outside a body is collected as the declaration that the next brace belongs to.
         for (const char ch : code) {
             if (ch == '{') {
                 if (!outsideBodies()) {
                     scopes.push_back(Scope::Body);
                     continue;
                 }
+                // Decide what this brace opens from the text in front of it.
                 const std::string head = withoutTemplateHeader(trimmed(declaration));
                 const std::size_t paren = head.find('(');
                 const std::string beforeParen = head.substr(0, paren);
@@ -238,6 +242,8 @@ CommentScan scanForMissingComments(const std::string& source) {
                            beforeParen.find("operator") == std::string::npos) {
                     scopes.push_back(Scope::Body);  // an initializer such as "x = f({...})"
                 } else {
+                    // A parenthesis and no '=' means a function or test case body: count it,
+                    // and record it if the line above its first line is not a comment.
                     ++scan.definitions;
                     if (declarationStart == 0 || !isCommentLine(lines[declarationStart - 1])) {
                         scan.missing.push_back(
@@ -247,6 +253,7 @@ CommentScan scanForMissingComments(const std::string& source) {
                 }
                 declaration.clear();
             } else if (ch == '}') {
+                // A closing brace ends the innermost scope.
                 if (!scopes.empty()) {
                     scopes.pop_back();
                 }
@@ -280,6 +287,7 @@ TEST_CASE("every source file has the programmer, date, version, intent and decis
             continue;
         }
         ++checked;
+        // The header must sit at the top, so only the first 2,500 characters are searched.
         const std::string text = readFile(kRoot / relative);
         const std::string head = text.substr(0, 2500);
         INFO("file: " << relative.generic_string());
