@@ -2,7 +2,7 @@
 // menu.cpp
 // Programmer: Michael Soto
 // Date: November 22, 2026
-// Version: 2.4.2
+// Version: 2.4.4
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 // Origin: displayMenu, printCourseList, printCourse and main in ProjectTwo.cpp (CS 300).
 //
@@ -117,6 +117,7 @@ void Menu::run() {
         if (!readLine(input)) {
             break;  // input ended (for example, piped input ran out): stop cleanly
         }
+        // Turn the typed line into a menu choice; anything else gets a polite refusal.
         const std::string text = trim(input);
         const std::optional<MenuChoice> choice = parseChoice(text);
         if (!choice) {
@@ -158,6 +159,7 @@ void Menu::loadCatalog() {
         fileName = defaultCatalog_;
     }
 
+    // Load into a new catalog, then report every warning and error the loader found.
     LoadResult result = loadCatalogFile(fileName);
     printIssues(out_, "Warning", result.warnings);
     printIssues(out_, "Error", result.errors);
@@ -205,11 +207,13 @@ const Course* Menu::askForCourse(const char* prompt) {
     out_ << prompt;
     std::string input;
     readLine(input);
+    // Course numbers are stored in capitals, so "csci200" finds CSCI200.
     const std::string number = toUpper(trim(input));
     if (!isCourseNumber(number)) {
         out_ << "That is not a course number. Enter letters and three digits, such as CSCI200.\n";
         return nullptr;
     }
+    // Only a well-formed number reaches the tree lookup.
     const Course* course = catalog_->find(number);
     if (course == nullptr) {
         out_ << "Course " << number << " was not found.\n";
@@ -228,6 +232,7 @@ void Menu::printCourse() {
     if (course == nullptr) {
         return;
     }
+    // The course itself, then its direct prerequisites, or "none".
     out_ << course->number << ", " << course->title << "\n";
     if (course->prerequisites.empty()) {
         out_ << "Prerequisites: none\n";
@@ -252,11 +257,13 @@ void Menu::printAllPrerequisites() {
     if (course == nullptr) {
         return;
     }
+    // The graph and each course's depth were built once, when the catalog loaded.
     const PrerequisiteGraph& graph = catalog_->graph();
     const std::vector<std::size_t>& depths = catalog_->depths();
     const PrerequisiteGraph::Id id = *graph.idOf(course->number);
     out_ << course->number << ", " << course->title << "\n";
 
+    // Every course reachable backward from this one, sorted so each comes after its own needs.
     const std::vector<PrerequisiteGraph::Id> before = graph.allPrerequisites(id, depths);
     if (before.empty()) {
         out_ << "No prerequisites: a student can take it in any term.\n";
@@ -264,11 +271,13 @@ void Menu::printAllPrerequisites() {
     }
     out_ << "Every course a student must finish first, in an order they can be taken ("
          << before.size() << (before.size() == 1 ? " course" : " courses") << "):\n";
+    // Print each one with its title, looked up in the tree by number.
     for (const PrerequisiteGraph::Id need : before) {
         const Course* required = catalog_->find(graph.numberOf(need));
         out_ << "  " << required->number << ", " << required->title << "\n";
     }
 
+    // The longest chain of prerequisites ending at this course, printed as A -> B -> C.
     const std::vector<PrerequisiteGraph::Id> chain = graph.longestChainTo(id, depths);
     out_ << "Longest chain (" << chain.size() << " courses, so at least " << chain.size()
          << " terms): ";
@@ -287,6 +296,7 @@ void Menu::buildSemesterPlan() {
     }
     const PrerequisiteGraph& graph = catalog_->graph();
 
+    // Ask for the per-term limit; an empty answer keeps the default.
     out_ << "Most courses per term (1 to " << kMaxCoursesPerTerm << ", press Enter for "
          << kDefaultCoursesPerTerm << "): ";
     std::string input;
@@ -294,6 +304,7 @@ void Menu::buildSemesterPlan() {
     input = trim(input);
     std::size_t perTerm = kDefaultCoursesPerTerm;
     if (!input.empty()) {
+        // Accept only a single digit from 1 to the maximum; anything else stops here.
         const bool oneDigit = input.size() == 1 && input[0] >= '1' && input[0] <= '9';
         perTerm = oneDigit ? static_cast<std::size_t>(input[0] - '0') : 0;
         if (perTerm == 0 || perTerm > kMaxCoursesPerTerm) {
@@ -309,12 +320,14 @@ void Menu::buildSemesterPlan() {
     std::vector<PrerequisiteGraph::Id> completed;
     std::string part;
     for (std::size_t start = 0; start <= input.size();) {
+        // Take the text up to the next comma (or the end), and skip empty pieces such as ",,".
         const std::size_t comma = std::min(input.find(',', start), input.size());
         part = toUpper(trim(input.substr(start, comma - start)));
         start = comma + 1;
         if (part.empty()) {
             continue;
         }
+        // Each piece must look like a course number and exist in this catalog.
         if (!isCourseNumber(part)) {
             out_ << "One of the completed courses is not a course number. Enter letters and three "
                     "digits, such as CSCI200.\n";
@@ -338,12 +351,14 @@ void Menu::buildSemesterPlan() {
         }
         out_ << "\n";
     }
+    // Nothing left to plan means every course is done.
     if (plan.remaining == 0) {
         out_ << "Every course in the catalog is already completed.\n";
         return;
     }
     out_ << "Semester plan, at most " << perTerm << (perTerm == 1 ? " course" : " courses")
          << " per term:\n";
+    // Each term, numbered from 1, with its courses' numbers and titles.
     for (std::size_t t = 0; t < plan.terms.size(); ++t) {
         out_ << "Term " << t + 1 << "\n";
         for (const PrerequisiteGraph::Id id : plan.terms[t]) {
@@ -351,6 +366,7 @@ void Menu::buildSemesterPlan() {
             out_ << "  " << course->number << ", " << course->title << "\n";
         }
     }
+    // Totals, then whether the plan matches the lower bound or how far above it it might be.
     out_ << plan.remaining << (plan.remaining == 1 ? " course" : " courses") << " in "
          << plan.terms.size() << (plan.terms.size() == 1 ? " term" : " terms") << ". ";
     if (plan.provablyShortest()) {

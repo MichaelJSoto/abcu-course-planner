@@ -2,7 +2,7 @@
 // test_catalog.cpp
 // Programmer: Michael Soto
 // Date: November 22, 2026
-// Version: 2.4.2
+// Version: 2.4.4
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 //
 // Intent:
@@ -142,6 +142,7 @@ TEST_CASE("malformed numbers, titles and prerequisites are each reported with th
         "CSCI203,Self,CSCI203\n"                     // line 6: its own prerequisite
         "CSCI204,Data \x1B[2JStructures,CSCI100\n";  // line 7: escape sequence in the title
     const LoadResult result = parseCatalog(text, "t");
+    // The file is refused, and the six errors come back in line order, one per bad line.
     CHECK_FALSE(result.ok());
     REQUIRE(result.errors.size() == 6);
     CHECK(result.errors[0].line == 2);
@@ -156,6 +157,7 @@ TEST_CASE("malformed numbers, titles and prerequisites are each reported with th
           "lists prerequisite \"CSCI1000\", which is not a course number");
     CHECK(result.errors[4].line == 6);
     CHECK(result.errors[4].message == "lists CSCI203 as its own prerequisite");
+    // The escape sequence is named as a control character, never printed back.
     CHECK(result.errors[5].line == 7);
     CHECK(result.errors[5].message == "has a title that contains a control character");
 }

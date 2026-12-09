@@ -2,7 +2,7 @@
 // graph_scaling.cpp
 // Programmer: Michael Soto
 // Date: November 22, 2026
-// Version: 2.4.2
+// Version: 2.4.4
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 //
 // Intent:
@@ -53,11 +53,13 @@ void report(const char* operation, std::size_t courses, std::size_t links, doubl
 // Generates catalogs from 1,000 to 100,000 courses, each course requiring up to 3 of the
 // 50 courses before it (so there are no loops), and times every graph algorithm on each.
 int main() {
+    // A '#' header line for readers, then the CSV column names.
     std::printf("# Graph scaling benchmark. %s, %s build, median of %d runs after a warm-up.\n",
                 bench::compilerName().c_str(), bench::buildType(), kRuns);
     std::printf("operation,courses,links,median_ms,ns_per_unit,unit\n");
 
     for (const std::size_t count : {1000, 2000, 5000, 10000, 20000, 50000, 100000}) {
+        // Build a catalog of 'count' courses with a fixed seed, so every run times the same one.
         std::mt19937 random(2026);
         planner::CourseTree tree;
         for (std::size_t i = 0; i < count; ++i) {
@@ -65,10 +67,12 @@ int main() {
             course.number = number(i);
             course.title = course.number;
             const std::uint32_t wanted = bench::below(random, 4);  // 0 to 3 prerequisites
+            // Prerequisites come only from the 50 courses before this one, so no loop can form.
             const std::size_t window = i < 50 ? i : 50;
             for (std::uint32_t k = 0; k < wanted && window > 0; ++k) {
                 const std::string need =
                     number(i - 1 - bench::below(random, static_cast<std::uint32_t>(window)));
+                // Skip a prerequisite the random draw already picked for this course.
                 if (std::find(course.prerequisites.begin(), course.prerequisites.end(), need) ==
                     course.prerequisites.end()) {
                     course.prerequisites.push_back(need);
@@ -77,6 +81,7 @@ int main() {
             tree.insert(std::move(course));
         }
 
+        // Time building the graph from the tree, then count its courses (V) and links (E).
         planner::PrerequisiteGraph graph;
         const double build = bench::medianNanoseconds(
             kRuns, [] {}, [&] { graph = planner::PrerequisiteGraph(tree); });
@@ -84,6 +89,7 @@ int main() {
         const double e = static_cast<double>(graph.edgeCount());
         report("build_graph", count, graph.edgeCount(), build, v + e, "V+E");
 
+        // The loop check, the depth of every course, and a full plan, each on the same graph.
         report("find_cycle", count, graph.edgeCount(),
                bench::medianNanoseconds(
                    kRuns, [] {}, [&] { bench::sink += graph.findCycle() ? 1u : 0u; }),
@@ -98,7 +104,7 @@ int main() {
                bench::medianNanoseconds(
                    kRuns, [] {},
                    [&] { bench::sink += planner::planSemesters(graph, 5).terms.size(); }),
-               v * std::log2(v) + e, "V*log2(V)+E");
+               v * std::log2(v) + e, "V*log2(V)+E");  // the planner's heap adds a log factor
     }
     return 0;
 }

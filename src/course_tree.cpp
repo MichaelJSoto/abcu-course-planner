@@ -2,7 +2,7 @@
 // course_tree.cpp
 // Programmer: Michael Soto
 // Date: December 1, 2026
-// Version: 2.4.3
+// Version: 2.4.4
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 // Origin: the CourseBST class in ProjectTwo.cpp (CS 300 Project Two, June 2026).
 //
@@ -160,6 +160,7 @@ bool CourseTree::checkInvariants() const {
         const std::string* low;   // every key here must be greater than this (if set)
         const std::string* high;  // and less than this (if set)
     };
+    // Start at the root with no bounds; an empty tree has nothing to check.
     std::vector<Frame> stack;
     if (root_ != nullptr) {
         stack.push_back({root_.get(), nullptr, nullptr});
@@ -170,12 +171,16 @@ bool CourseTree::checkInvariants() const {
         stack.pop_back();
         const Node& node = *frame.node;
         ++counted;
+        // The key must sit strictly between the bounds handed down from its ancestors.
         if (frame.low != nullptr && !(*frame.low < node.course.number)) return false;
         if (frame.high != nullptr && !(node.course.number < *frame.high)) return false;
+        // The stored height must be correct, and the two subtrees may differ by at most one.
         const int expected = 1 + std::max(heightOf(node.left.get()), heightOf(node.right.get()));
         if (node.height != expected) return false;
         const int balance = balanceFactor(&node);
         if (balance < -1 || balance > 1) return false;
+        // A left child inherits the low bound and gets this key as its high bound; a right
+        // child is the mirror image.
         if (node.left != nullptr) {
             stack.push_back({node.left.get(), frame.low, &node.course.number});
         }
@@ -183,6 +188,7 @@ bool CourseTree::checkInvariants() const {
             stack.push_back({node.right.get(), &node.course.number, frame.high});
         }
     }
+    // Every node was visited once, so the count must equal the size the tree reports.
     return counted == size_;
 }
 

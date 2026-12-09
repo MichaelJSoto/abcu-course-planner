@@ -2,7 +2,7 @@
 // plan_quality.cpp
 // Programmer: Michael Soto
 // Date: November 22, 2026
-// Version: 2.4.2
+// Version: 2.4.4
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 //
 // Intent:
@@ -87,15 +87,19 @@ void printTally(const char* name, const Tally& tally, bool last) {
 // saved as docs/evidence/plan_quality.json and explained in docs/BENCHMARKS.md.
 int main() {
     std::mt19937 random(2026);  // fixed seed: the same catalogs on every run
+    // One tally per tie-break rule, filled as the trials run.
     Tally byNumber;
     Tally mostUnlocks;
     long trials = 0;
+    // Every combination of catalog size, link chance and per-term limit, 3,000 times each.
     for (std::size_t count = 4; count <= 12; ++count) {
         for (const double chance : {0.15, 0.25, 0.35, 0.5}) {
             for (std::size_t limit = 2; limit <= 3; ++limit) {
                 for (int trial = 0; trial < 3000; ++trial) {
+                    // A random loop-free catalog, and its true shortest plan from the exact search.
                     const PrerequisiteGraph graph = randomGraph(random, count, chance);
                     const std::size_t best = planner::exactShortestPlanLength(graph, limit);
+                    // Plan it with each rule and score that plan against the best.
                     record(byNumber,
                            planner::planSemesters(graph, limit, {}, planner::TieBreak::ByNumber),
                            best);
@@ -107,6 +111,7 @@ int main() {
             }
         }
     }
+    // Print the results as JSON, the format docs/evidence/plan_quality.json is saved in.
     std::printf("{\n");
     std::printf(
         "  \"description\": \"Greedy semester plans compared with the exact shortest "

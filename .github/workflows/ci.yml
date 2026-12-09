@@ -2,7 +2,7 @@
 # ci.yml: build and test on every push and pull request.
 # Programmer: Michael Soto
 # Date: November 18, 2026
-# Version: 2.0.0
+# Version: 2.4.4
 #
 # Intent: no change reaches main unless it builds without warnings on two compilers and
 # every test passes, including under AddressSanitizer and UBSan.
@@ -14,14 +14,17 @@
 # ============================================================================
 name: CI
 
+# Run on every push to any branch and on every pull request.
 on:
   push:
   pull_request:
 
+# The jobs only read the repository; they never write to it.
 permissions:
   contents: read
 
 jobs:
+  # Windows: configure with the installed Visual Studio, build Debug, then run every test.
   windows-msvc:
     name: Windows, MSVC
     runs-on: windows-latest
@@ -34,6 +37,8 @@ jobs:
       - name: Test
         run: ctest --test-dir build -C Debug --output-on-failure
 
+  # Ubuntu: the gcc-sanitize preset builds with AddressSanitizer and UBSan, so a memory or
+  # undefined-behavior mistake fails the tests even when the output looks right.
   linux-gcc-sanitizers:
     name: Ubuntu, GCC with AddressSanitizer and UBSan
     runs-on: ubuntu-latest

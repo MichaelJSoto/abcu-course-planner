@@ -2,7 +2,7 @@
 // test_menu.cpp
 // Programmer: Michael Soto
 // Date: November 22, 2026
-// Version: 2.4.2
+// Version: 2.4.4
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 //
 // Intent:
@@ -166,6 +166,8 @@ TEST_CASE("the code review's loop file is refused at the menu") {
 
 // The full ABCU plan: 6 terms at 3 per term, proved shortest by the lower bound.
 TEST_CASE("option 5 plans the ABCU catalog in 6 terms and says it is the shortest") {
+    // Keystrokes: 1 and Enter load the default catalog; 5 and two Enters take the default
+    // limit of 3 and no completed courses; 9 exits.
     const std::string output = runSession("1\n\n5\n\n\n9\n");
     CHECK(contains(output, "   5. Build Semester Plan.\n"));
     CHECK(contains(output,
@@ -190,6 +192,7 @@ TEST_CASE("option 5 plans the ABCU catalog in 6 terms and says it is the shortes
 
 // Finishing CSCI200 implies CSCI100 and CSCI101 were finished too.
 TEST_CASE("option 5 counts completed courses and their prerequisites as done") {
+    // A limit of 2 per term, with two completed courses typed in lowercase.
     const std::string output = runSession("1\n\n5\n2\ncsci200, math201\n9\n");
     CHECK(contains(output,
                    "Counted as completed, with their prerequisites (4): CSCI100, CSCI101, "
@@ -200,9 +203,11 @@ TEST_CASE("option 5 counts completed courses and their prerequisites as done") {
 
 // Bad input to option 5 is refused before any plan is built, and never echoed if unsafe.
 TEST_CASE("option 5 refuses a bad limit or an unknown completed course") {
+    // A limit of 0 or 12 is out of range, and CSCI999 is not in the catalog.
     CHECK(contains(runSession("1\n\n5\n0\n9\n"), "That is not a number from 1 to 6."));
     CHECK(contains(runSession("1\n\n5\n12\n9\n"), "That is not a number from 1 to 6."));
     CHECK(contains(runSession("1\n\n5\n3\nCSCI999\n9\n"), "Course CSCI999 was not found."));
+    // A terminal escape sequence typed as a completed course is refused and never echoed.
     const std::string unsafe = runSession("1\n\n5\n3\n\x1B[2J\n9\n");
     CHECK(contains(unsafe, "One of the completed courses is not a course number."));
     CHECK_FALSE(contains(unsafe, "\x1B"));

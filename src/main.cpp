@@ -2,7 +2,7 @@
 // main.cpp
 // Programmer: Michael Soto
 // Date: November 22, 2026
-// Version: 2.4.2
+// Version: 2.4.4
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 // Origin: main in ProjectTwo.cpp (CS 300 Project Two, June 2026).
 //
@@ -49,11 +49,13 @@ std::string findDefaultCatalog() {
 // default (finding A4: CS 300 hard-coded the file name), plus --help and --version.
 // Returns 2 for a usage error, the usual exit code for a bad command line.
 int main(int argc, char* argv[]) {
+    // More than one argument is a usage error.
     if (argc > 2) {
         std::cerr << kUsage;
         return 2;
     }
     std::string catalogPath;
+    // One argument is either an option or the catalog file to load by default.
     if (argc == 2) {
         const std::string_view argument = argv[1];
         if (argument == "--help" || argument == "-h") {
@@ -64,15 +66,18 @@ int main(int argc, char* argv[]) {
             std::cout << "abcu_planner " << PLANNER_VERSION << "\n";
             return 0;
         }
+        // Any other word starting with '-' is an option this program does not have.
         if (!argument.empty() && argument.front() == '-') {
             std::cerr << "Unknown option " << argument << "\n" << kUsage;
             return 2;
         }
         catalogPath = std::string(argument);
     } else {
+        // No argument: look for the sample catalog in the usual places.
         catalogPath = findDefaultCatalog();
     }
 
+    // The menu reads the keyboard and writes the screen until the user chooses Exit.
     planner::Menu menu(std::cin, std::cout, catalogPath);
     menu.run();
     return 0;

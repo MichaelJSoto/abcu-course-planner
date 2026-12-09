@@ -4,6 +4,26 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 Finding numbers (A1 to A12) refer to the Milestone One code review of the CS 300 original,
 which is kept unchanged in `original/`.
 
+## [2.4.4] - 2026-12-08
+
+Comments only; no behavior changes, and the 2.4.0 measurements still apply.
+
+The final round of instructor feedback asked for comments that tell a reader what the code is
+doing, and said more is better than fewer. Every function already had a comment above it; this
+release adds inline comments inside the longer bodies, so each step reads at a glance.
+
+### Added
+- A comment on each branch of the CSV state machine in `parseCsv`.
+- Step comments in `parseCatalog` and `loadCatalogFile`, in each menu option, in `main`, and in
+  `CourseTree::checkInvariants`.
+- A comment on every timed operation in the three benchmarks, and step comments in
+  `plot_benchmarks.py` and `run_benchmarks.ps1`.
+- A comment on each job in the CI workflow.
+- Step comments in the longer test cases and in the comment scanner in `test_headers.cpp`.
+
+### Changed
+- Version 2.4.4 in `CMakeLists.txt` and in the header of every file this release touched.
+
 ## [2.4.3] - 2026-12-01
 
 Comments only; no behavior changes, and the 2.4.0 measurements still apply.

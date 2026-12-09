@@ -2,7 +2,7 @@
 // test_course_tree.cpp
 // Programmer: Michael Soto
 // Date: November 22, 2026
-// Version: 2.4.2
+// Version: 2.4.4
 // Course: CS 499 Computer Science Capstone, Enhancement Two (algorithms and data structures)
 //
 // Intent:
@@ -116,6 +116,7 @@ TEST_CASE("random insertions match std::map and keep every AVL rule after each i
     std::uniform_int_distribution<int> pick(0, 4999);
     CourseTree tree;
     std::map<std::string, std::string> reference;
+    // Insert into both; a repeated number must be refused by both, keeping the first title.
     for (int i = 0; i < 2000; ++i) {
         const std::string number = numberFor(pick(random));
         const std::string title = "T" + std::to_string(i);
@@ -126,6 +127,7 @@ TEST_CASE("random insertions match std::map and keep every AVL rule after each i
         REQUIRE(tree.size() == reference.size());
         REQUIRE(tree.checkInvariants());
     }
+    // Afterward the tree's in-order walk must list exactly the map's keys, in the same order.
     std::vector<std::string> fromTree;
     tree.forEachInOrder([&fromTree](const Course& course) { fromTree.push_back(course.number); });
     std::vector<std::string> fromMap;
@@ -133,6 +135,7 @@ TEST_CASE("random insertions match std::map and keep every AVL rule after each i
         fromMap.push_back(entry.first);
     }
     CHECK(fromTree == fromMap);
+    // And every possible number is found in the tree exactly when the map has it.
     for (int i = 0; i < 5000; ++i) {
         const std::string number = numberFor(i);
         CHECK((tree.find(number) != nullptr) == (reference.count(number) == 1));
